@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <title>Tusklo Launcher</title>
 <style>
+[hidden]{display:none!important}
+
 @font-face{font-family:"MC";src:url("assets/minecraft.ttf") format("truetype");font-display:block}
 :root{
   --bg:#1e1e1f;--panel:#313233;--panel2:#3a3b3c;--line:#48494a;
@@ -129,7 +131,14 @@ dialog .field{margin-bottom:14px}
 
 /* моды */
 .sbar{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}.sbar input{flex:1;min-width:160px}
-.seg{display:flex}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.kind-tools{display:flex;gap:8px;align-items:center;margin:0 0 14px;flex-wrap:wrap}
+.kind-tools[hidden]{display:none}
+.version-status{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.version-status button{padding:5px 10px;flex-shrink:0}
+.tool-note{color:var(--dim);font-size:14px;max-width:720px}
+#kind button{font-size:14px;padding:8px 11px}
+.pack-progress{color:var(--dim);min-height:20px;margin-top:8px}
 .seg button{position:relative;isolation:isolate;background:#080808;--pixel-fill:var(--panel2);border:0;padding:8px 14px;cursor:pointer;color:var(--dim);clip-path:polygon(0 6px,6px 6px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 6px) calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 6px),0 calc(100% - 6px))}
 .seg button.on[data-k]{--pixel-fill:var(--g);color:#fff}
 .seg button.on[data-s=modrinth]{--pixel-fill:#1bd96a;color:#04200f}
@@ -190,16 +199,21 @@ dialog .field{margin-bottom:14px}
       <div class="view" id="v-mods"><div class="pad">
         <h2><span id="kt"></span>: <span id="ctx"></span></h2>
         <div class="sbar">
-          <div class="seg" id="kind"><button data-k="mod" class="on" data-i="modsT"></button><button data-k="resourcepack" data-i="packsT"></button></div>
+          <div class="seg" id="kind"><button data-k="mod" class="on" data-i="modsT"></button><button data-k="resourcepack" data-i="packsT"></button><button data-k="modpack" data-i="modpacksT"></button><button data-k="shader" data-i="shadersT"></button></div>
           <div class="seg" id="seg"><button data-s="modrinth" class="on">Modrinth</button><button data-s="curseforge">CurseForge</button></div>
           <input type="text" id="q">
           <button class="btn g" id="sbtn" data-i="find"></button>
+        </div>
+        <div class="kind-tools" id="packTools" hidden>
+          <button class="btn g" id="importPack" data-i="importPack"></button>
+          <span class="tool-note" data-i="packImportHint"></span>
         </div>
         <div class="layout">
           <div id="res"></div>
           <aside class="sidebox"><h3 data-i="installedH"></h3><div id="modInst"></div>
             <button class="btn" style="margin-top:10px;width:100%" id="open" data-i="openFolder"></button></aside>
         </div>
+        <div id="packProgress" class="pack-progress"></div>
       </div></div>
 
       <div class="view" id="v-set"><div class="pad">
@@ -256,6 +270,13 @@ dialog .field{margin-bottom:14px}
   <div id="welcomeError" class="error-text"></div>
 </dialog>
 
+
+<dialog id="modpackDlg">
+  <h2 data-i="modpackInstallTitle"></h2>
+  <div class="field"><label for="modpackName" data-i="name"></label><input id="modpackName" type="text" maxlength="48"></div>
+  <div class="dlg-act"><button class="btn" id="modpackCancel" data-i="cancel"></button><button class="btn g" id="modpackConfirm" data-i="install"></button></div>
+</dialog>
+
 <dialog id="crashDlg" class="crash-dialog">
   <h2 data-i="crashTitle"></h2>
   <p id="crashMessage"></p>
@@ -274,10 +295,12 @@ dialog .field{margin-bottom:14px}
   <h2 data-i="newInst"></h2>
   <div class="field"><label for="nName" data-i="name"></label><input type="text" id="nName"></div>
   <div class="field"><label for="nVer" data-i="version"></label><select id="nVer"></select>
+    <div class="hint version-status"><span id="nVerStatus"></span><button type="button" class="btn" id="reloadVers" data-i="reloadVersions"></button></div>
     <label class="chk"><input type="checkbox" id="fSnap"><span data-i="snaps"></span></label>
     <label class="chk"><input type="checkbox" id="fOld"><span data-i="oldV"></span></label></div>
   <div class="field"><label for="nLdr" data-i="loader"></label>
-    <select id="nLdr"><option value="vanilla" data-i="vanilla"></option><option value="fabric">Fabric</option><option value="quilt">Quilt</option></select></div>
+    <select id="nLdr"><option value="vanilla" data-i="vanilla"></option><option value="fabric">Fabric</option><option value="quilt">Quilt</option><option value="forge">Forge</option><option value="neoforge">NeoForge</option><option value="optifine" data-i="optifineLoader"></option></select>
+    <div class="hint" id="optifineLoaderHint" data-i="optifineLoaderHint" hidden></div></div>
   <div class="dlg-act"><button class="btn" id="nCancel" data-i="cancel"></button><button class="btn g" id="nCreate" data-i="create"></button></div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -298,7 +321,7 @@ Object.assign(I18N.ru, {
   repairBuild:'Исправить сборку', closeCrash:'Закрыть', showCrashLog:'Показать лог ошибки',
   repairWorking:'Проверяем и устанавливаем недостающие моды…', repairDone:'Установлено: ', repairSome:'Не всё удалось установить: ',
   repairNone:'Не найдено модов для автоматической установки.', repairRestart:'Запусти сборку ещё раз после исправления.',
-  accountRemoved:'Аккаунт удалён', accountAdded:'Аккаунт добавлен: ', accountSwitched:'Аккаунт выбран: '
+  accountRemoved:'Аккаунт удалён', accountAdded:'Аккаунт добавлен: ', accountSwitched:'Аккаунт выбран: ',
 });
 Object.assign(I18N.en, {
   accountManager:'Accounts (multi-account)', addMicrosoft:'Add Microsoft account', addOffline:'Add offline',
@@ -310,8 +333,65 @@ Object.assign(I18N.en, {
   repairBuild:'Repair installation', closeCrash:'Close', showCrashLog:'Show crash log',
   repairWorking:'Checking and installing missing mods…', repairDone:'Installed: ', repairSome:'Some items could not be installed: ',
   repairNone:'No mods were identified for automatic installation.', repairRestart:'Launch the installation again after repair.',
-  accountRemoved:'Account removed', accountAdded:'Account added: ', accountSwitched:'Selected account: '
+  accountRemoved:'Account removed', accountAdded:'Account added: ', accountSwitched:'Selected account: ',
 });
+Object.assign(I18N.ru, {
+  modpacksT:'Модпаки', shadersT:'Шейдеры', optifineT:'OptiFine', importPack:'Импортировать модпак',
+  packImportHint:'Modrinth .mrpack или CurseForge .zip. Для каждого модпака создаётся отдельная установка.',
+  modpackInstallTitle:'Установка модпака', optifineTitle:'OptiFine',
+  optifineHint:'Tusklo открывает официальное зеркало OptiFine, перехватывает JAR и проверяет его перед установкой в mods совместимой сборки Forge/NeoForge. Если сайт попросит подтверждение, нажми Download в небольшом окне.',
+  optifineSite:'Официальный сайт', optifineImport:'Выбрать JAR', shadersHint:'Шейдерпаки сохраняются в shaderpacks. Включи их в настройках шейдеров внутри игры.',
+  repairSearching:'Ищем названия модов на Modrinth и CurseForge…', repairUnresolved:'Название не удалось подтвердить по ID из лога',
+  repairPossible:'Возможные совпадения (не устанавливаются автоматически)', packInstalling:'Установка модпака…', packDone:'Модпак установлен в отдельную установку: ',
+  loaderForge:'Forge', loaderNeoForge:'NeoForge', optifineUnsupported:'Для этой версии/загрузчика OptiFine может быть несовместим.', installPackAction:'Установить', packListHint:'Каждый модпак создаёт отдельную установку. Список смотри во вкладке «Установки».', shaderPh:'Название шейдера, например Complementary', modpackPh:'Название модпака, например Fabulously Optimized'
+});
+Object.assign(I18N.en, {
+  modpacksT:'Modpacks', shadersT:'Shaders', optifineT:'OptiFine', importPack:'Import modpack',
+  packImportHint:'Modrinth .mrpack or CurseForge .zip. Each modpack gets a separate installation.',
+  modpackInstallTitle:'Install modpack', optifineTitle:'OptiFine',
+  optifineHint:'Tusklo opens the official OptiFine mirror, captures the JAR download and validates it before installing into a compatible Forge/NeoForge mods folder. If the site asks for confirmation, click Download in the small window.',
+  optifineSite:'Official website', optifineImport:'Choose JAR', shadersHint:'Shader packs are saved in shaderpacks. Enable them from the in-game shader settings.',
+  repairSearching:'Looking up mod names on Modrinth and CurseForge…', repairUnresolved:'Could not verify a project name for this log ID',
+  repairPossible:'Possible matches (not installed automatically)', packInstalling:'Installing modpack…', packDone:'Modpack installed as a separate installation: ',
+  loaderForge:'Forge', loaderNeoForge:'NeoForge', optifineUnsupported:'OptiFine may not support this game version or loader.', installPackAction:'Install', packListHint:'Each modpack creates a separate installation. See the Installations tab.', shaderPh:'Shader name, e.g. Complementary', modpackPh:'Modpack name, e.g. Fabulously Optimized'
+});
+Object.assign(I18N.uk, {
+  modpacksT:'Модпаки', shadersT:'Шейдери', optifineT:'OptiFine', importPack:'Імпортувати модпак',
+  packImportHint:'Modrinth .mrpack або CurseForge .zip. Для кожного модпака створюється окреме встановлення.',
+  modpackInstallTitle:'Встановлення модпака', optifineTitle:'OptiFine',
+  optifineHint:'Tusklo відкриває офіційне дзеркало OptiFine, перехоплює JAR і перевіряє його перед встановленням у mods сумісної збірки Forge/NeoForge. Якщо сайт попросить підтвердження, натисни Download у невеликому вікні.',
+  optifineSite:'Офіційний сайт', optifineImport:'Вибрати JAR', shadersHint:'Шейдерпаки зберігаються в shaderpacks. Увімкни їх у налаштуваннях шейдерів у грі.',
+  repairSearching:'Шукаємо назви модів на Modrinth і CurseForge…', repairUnresolved:'Не вдалося підтвердити назву за ID з журналу',
+  repairPossible:'Можливі збіги (не встановлюються автоматично)', packInstalling:'Встановлення модпака…', packDone:'Модпак встановлено окремо: ',
+  optifineUnsupported:'Спочатку обери встановлення Forge або NeoForge. Сумісність JAR залежить від версій.',
+  installPackAction:'Встановити', packListHint:'Кожен модпак створює окреме встановлення. Переглянь вкладку «Встановлення».',
+  shaderPh:'Назва шейдера, наприклад Complementary', modpackPh:'Назва модпака, наприклад Fabulously Optimized'
+});
+Object.assign(I18N.ru, {
+  optifineLoader:'OptiFine (автоустановка)', optifineLoaderHint:'Tusklo автоматически найдёт совместимую сборку на официальном сайте, установит Forge/NeoForge нужной версии и скачает OptiFine в папку mods этой установки.',
+  reloadVersions:'Обновить', versionsLoading:'Загружаем версии Minecraft…', versionsLoaded:'Доступно версий: {count}',
+  versionsCache:'Показан сохранённый список версий. Интернет временно недоступен.', versionsFailed:'Не удалось получить версии Minecraft. Проверь интернет и нажми «Обновить».',
+  optifineFolderTitle:'Автоматическая установка OptiFine', optifineFolderMessage:'Tusklo установит совместимую версию OptiFine непосредственно в выбранную сборку.',
+  optifineInstallCancelled:'Установка OptiFine отменена.', optifineVersionMissing:'Совместимая версия OptiFine не найдена для этой версии Minecraft.',
+  optifineJarInvalid:'Официальный сервер не вернул корректный JAR OptiFine.'
+});
+Object.assign(I18N.en, {
+  optifineLoader:'OptiFine (automatic install)', optifineLoaderHint:'Tusklo finds a compatible official build, installs the required Forge/NeoForge version, and downloads OptiFine into this installation’s mods folder.',
+  reloadVersions:'Refresh', versionsLoading:'Loading Minecraft versions…', versionsLoaded:'Available versions: {count}',
+  versionsCache:'Showing the saved version list. Internet is temporarily unavailable.', versionsFailed:'Could not load Minecraft versions. Check your connection and press Refresh.',
+  optifineFolderTitle:'Automatic OptiFine installation', optifineFolderMessage:'Tusklo installs a compatible OptiFine build directly into the selected instance.',
+  optifineInstallCancelled:'OptiFine installation was cancelled.', optifineVersionMissing:'No compatible OptiFine build was found for this Minecraft version.',
+  optifineJarInvalid:'The official server did not return a valid OptiFine JAR.'
+});
+Object.assign(I18N.uk, {
+  optifineLoader:'OptiFine (автовстановлення)', optifineLoaderHint:'Tusklo знайде сумісну офіційну збірку, встановить потрібну версію Forge/NeoForge та завантажить OptiFine у папку mods цього встановлення.',
+  reloadVersions:'Оновити', versionsLoading:'Завантажуємо версії Minecraft…', versionsLoaded:'Доступно версій: {count}',
+  versionsCache:'Показано збережений список версій. Інтернет тимчасово недоступний.', versionsFailed:'Не вдалося отримати версії Minecraft. Перевір інтернет і натисни «Оновити».',
+  optifineFolderTitle:'Автоматичне встановлення OptiFine', optifineFolderMessage:'Tusklo встановить сумісну версію OptiFine безпосередньо в обрану збірку.',
+  optifineInstallCancelled:'Встановлення OptiFine скасовано.', optifineVersionMissing:'Сумісну версію OptiFine не знайдено для цієї версії Minecraft.',
+  optifineJarInvalid:'Офіційний сервер не повернув коректний JAR OptiFine.'
+});
+
 Object.assign(I18N.uk, {
   accountManager:'Акаунти (мультиакаунт)', addMicrosoft:'Додати Microsoft акаунт', addOffline:'Додати офлайн',
   activeAccount:'Обрано', selectAccount:'Обрати', removeAccount:'Видалити', welcomeTitle:'Ласкаво просимо до Tusklo Launcher!',
@@ -322,17 +402,17 @@ Object.assign(I18N.uk, {
   repairBuild:'Виправити збірку', closeCrash:'Закрити', showCrashLog:'Показати журнал помилки',
   repairWorking:'Перевіряємо та встановлюємо відсутні моди…', repairDone:'Встановлено: ', repairSome:'Не все вдалося встановити: ',
   repairNone:'Не знайдено модів для автоматичного встановлення.', repairRestart:'Запусти збірку ще раз після виправлення.',
-  accountRemoved:'Акаунт видалено', accountAdded:'Акаунт додано: ', accountSwitched:'Обрано акаунт: '
+  accountRemoved:'Акаунт видалено', accountAdded:'Акаунт додано: ', accountSwitched:'Обрано акаунт: ',
 });
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const LD={vanilla:'Vanilla',fabric:'Fabric',quilt:'Quilt'};
+const LD={vanilla:'Vanilla',fabric:'Fabric',quilt:'Quilt',forge:'Forge',neoforge:'NeoForge',optifine:'OptiFine'};
 let S,V=[],have=new Set(),src='modrinth',kind='mod',found=[],busy=null,dlp={},searching=false,JP={};
 const t=(k,v={})=>{let s=(I18N[S&&S.lang]||I18N.ru)[k]??I18N.ru[k]??k;for(const x in v)s=s.replace('{'+x+'}',v[x]);return s};
 const toast=(m,e)=>{m=String(m).replace(/Error invoking remote method '[^']+': (Error: )?/,'');const el=$('#toast');el.textContent=m;el.className='toast'+(e?' err':'');el.style.display='block';clearTimeout(el._h);el._h=setTimeout(()=>el.style.display='none',4500)};
 const fmt=n=>n>=1e6?(n/1e6).toFixed(1)+' '+t('mln'):n>=1e3?Math.round(n/1e3)+' '+t('thou'):n;
 const cur=()=>S.installs.find(i=>i.id===S.sel)||S.installs[0];
-const label=i=>`${LD[i.loader]} ${i.version}`;
+const label=i=>`${LD[i.loader]||i.loader} ${i.version}${i.loaderVersion?' · '+i.loaderVersion:''}`;
 
 /* окно */
 $$('.wb').forEach(b=>b.onclick=()=>api.call('win',b.dataset.w));
@@ -341,8 +421,8 @@ $$('.wb').forEach(b=>b.onclick=()=>api.call('win',b.dataset.w));
 function applyLang(){
   document.documentElement.lang=S.lang;
   $$('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
-  $('#kt').textContent=t(kind==='mod'?'modsT':'packsT');
-  $('#q').placeholder=t(kind==='mod'?'modPh':'packPh');
+  $('#kt').textContent=t(({mod:'modsT',resourcepack:'packsT',modpack:'modpacksT',shader:'shadersT'})[kind]||'modsT');
+  $('#q').placeholder=t(kind==='mod'?'modPh':kind==='resourcepack'?'packPh':kind==='shader'?'shaderPh':kind==='modpack'?'modpackPh':'');
   who();drawAccounts();drawBar();drawInst();ctx();renderRes();listMods();jpUpdate();
 }
 $('#lang').onchange=async e=>{S=await api.call('set',{lang:e.target.value});applyLang();$('#log').textContent=t('ready')};
@@ -363,7 +443,7 @@ function show(v){
   $('#edJava').classList.toggle('on',v!=='set');$('#edSet').classList.toggle('on',v==='set');
   $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   if(v==='inst')drawInst();
-  if(v==='mods'){ctx();listMods();if(!found.length)search()}
+  if(v==='mods'){applyKindView();search()}
 }
 $$('.tab').forEach(b=>b.onclick=()=>show(b.dataset.v));
 $('#edJava').onclick=()=>show('play');$('#edSet').onclick=()=>show('set');
@@ -396,7 +476,7 @@ function drawBar(){
   $('#go b').textContent=busy==='play'?t('starting'):t('playBtn');
   $('#go').disabled=!!busy;
 }
-async function pick(id){S=await api.call('select',{installs:S.installs,sel:id});found=[];drawBar();drawInst()}
+async function pick(id){S=await api.call('select',{installs:S.installs,sel:id});found=[];drawBar();drawInst();if($('#v-mods').classList.contains('on')){renderRes();search()}}
 $('#cur').onchange=e=>pick(e.target.value);
 $('#accountSelect').onchange=async e=>{
   try{S=await api.call('switchAccount',e.target.value);drawAccounts();toast(t('accountSwitched')+S.nick)}
@@ -441,7 +521,7 @@ $('#welcomeDlg').addEventListener('cancel',e=>e.preventDefault());
 /* скачивание и запуск */
 async function download(i){
   if(busy)return;busy=i.version;dlp[i.version]=0;drawBar();drawInst();
-  try{await api.call('download',{id:i.version,loader:i.loader});have=new Set(await api.call('installed'));toast(t('dlDone',{v:i.version}))}
+  try{await api.call('download',{id:i.version,loader:i.loader,loaderVersion:i.loaderVersion});S=await api.call('state');have=new Set(await api.call('installed'));drawBar();drawInst();toast(t('dlDone',{v:i.version}))}
   catch(e){toast(t('dlFail')+e.message,1);throw e}
   finally{busy=null;delete dlp[i.version];$('#pb').style.width='0';drawBar();drawInst()}
 }
@@ -464,10 +544,10 @@ function showCrashReport(report){
   $('#log').textContent=t('crashed');
   $('#crashMessage').textContent=report.message||t('crashed');
   $('#crashBuildInfo').textContent=`${report.instance} · Minecraft ${report.version} · ${report.loader} · код: ${report.code??'—'}`;
-  $('#crashMods').innerHTML=report.suggestions?.length?report.suggestions.map(m=>`<div class="crash-mod"><div><b>${esc(m.id)}</b><small>${esc(m.reason||'')}</small></div><span class="ok">↓</span></div>`).join(''):`<div class="hint">${t('noMissingMods')}</div>`;
+  $('#crashMods').innerHTML=report.suggestions?.length?report.suggestions.map(m=>`<div class="crash-mod"><div><b>${esc(m.displayName||t('repairUnresolved'))}</b><small>ID: ${esc(m.id)} · ${esc(m.source||'')}${m.reason?' · '+esc(m.reason):''}</small>${m.candidates?.length?`<small>${t('repairPossible')}: ${m.candidates.map(c=>esc(c.title)+' ('+esc(c.src)+')').join(', ')}</small>`:''}</div><span class="ok">${m.source?'✓':'?'}</span></div>`).join(''):`<div class="hint">${t('noMissingMods')}</div>`;
   $('#crashLog').textContent=report.logTail||'Лог пуст или не найден.';
   $('#repairResult').textContent='';
-  $('#crashFix').disabled=!report.suggestions?.length;
+  $('#crashFix').disabled=!report.suggestions?.some(m=>m.source&&m.sourceId);
   $('#crashFix').textContent=t('repairBuild');
   if(!$('#crashDlg').open)$('#crashDlg').showModal();
 }
@@ -478,8 +558,8 @@ $('#crashFix').onclick=async()=>{
   const b=$('#crashFix');b.disabled=true;$('#repairResult').textContent=t('repairWorking');
   try{
     const result=await api.call('repair');
-    const ok=result.installed.map(x=>x.id).join(', ');
-    const bad=result.failed.map(x=>x.id+': '+x.error).join(' | ');
+    const ok=result.installed.map(x=>x.title||x.id).join(', ');
+    const bad=result.failed.map(x=>(x.title||x.id)+': '+x.error).join(' | ');
     $('#repairResult').textContent=(ok?t('repairDone')+ok+'. ':'')+(bad?t('repairSome')+bad:t('repairRestart'));
     b.textContent=result.allOk?'✓ '+t('repairDone'):t('repairBuild');
     have=new Set(await api.call('installed'));listMods();
@@ -505,51 +585,150 @@ $('#instList').onclick=async e=>{
   if(b.dataset.a==='del'){const l=S.installs.filter(x=>x.id!==id);S=await api.call('select',{installs:l,sel:l[0].id});drawBar();drawInst()}
 };
 function fillVers(){
-  const k=new Set(['release']);if($('#fSnap').checked)k.add('snapshot');if($('#fOld').checked){k.add('old_beta');k.add('old_alpha')}
-  $('#nVer').innerHTML=V.filter(v=>k.has(v.type)).map(v=>`<option>${esc(v.id)}</option>`).join('');
+  const selected=$('#nVer').value;
+  const types=new Set(['release']);
+  if($('#fSnap').checked)types.add('snapshot');
+  if($('#fOld').checked){types.add('old_beta');types.add('old_alpha')}
+  const list=V.filter(v=>types.has(v.type));
+  $('#nVer').innerHTML=list.map(v=>`<option value="${esc(v.id)}">${esc(v.id)}</option>`).join('');
+  if(selected && list.some(v=>v.id===selected))$('#nVer').value=selected;
+  $('#nVer').disabled=!list.length;
+  $('#nCreate').disabled=!list.length;
+  if(!V.length)$('#nVerStatus').textContent=t('versionsFailed');
+  else $('#nVerStatus').textContent=versionsFromCache?t('versionsCache'):t('versionsLoaded',{count:list.length});
+}
+let versionsFromCache=false, versionsLoading=false;
+async function loadVersions(force=false){
+  if(versionsLoading)return;
+  versionsLoading=true;
+  $('#nVerStatus').textContent=t('versionsLoading');
+  $('#reloadVers').disabled=true;
+  try{
+    const result=await api.call('versions');
+    V=Array.isArray(result)?result:(Array.isArray(result?.versions)?result.versions:[]);
+    versionsFromCache=!!result?.fromCache;
+    if(!V.length)throw new Error('Empty version manifest');
+    fillVers();
+  }catch(err){
+    V=[];fillVers();
+    if(force)toast(t('versionsFailed'),1);
+  }finally{
+    versionsLoading=false;$('#reloadVers').disabled=false;
+  }
 }
 $('#fSnap').onchange=$('#fOld').onchange=fillVers;
-$('#newInst').onclick=()=>{$('#nName').value='';fillVers();$('#dlg').showModal()};
+$('#reloadVers').onclick=()=>loadVersions(true);
+$('#newInst').onclick=async()=>{
+  $('#nName').value='';
+  $('#optifineLoaderHint').hidden=$('#nLdr').value!=='optifine';
+  $('#dlg').showModal();
+  if(!V.length)await loadVersions(false);else fillVers();
+};
+$('#nLdr').onchange=()=>$('#optifineLoaderHint').hidden=$('#nLdr').value!=='optifine';
 $('#nCancel').onclick=()=>$('#dlg').close();
 $('#nCreate').onclick=async()=>{
-  const i={id:'i'+Date.now().toString(36),name:$('#nName').value.trim()||t('untitled'),version:$('#nVer').value,loader:$('#nLdr').value};
+  const version=$('#nVer').value;
+  if(!version){toast(t('versionsFailed'),1);return}
+  const i={id:'i'+Date.now().toString(36),name:$('#nName').value.trim()||t('untitled'),version,loader:$('#nLdr').value,loaderVersion:null};
   S=await api.call('select',{installs:[...S.installs,i],sel:i.id});$('#dlg').close();drawBar();drawInst();
-  if(!have.has(i.version))download(i).catch(()=>{});
+  if(!have.has(i.version)||i.loader!=='vanilla')download(i).catch(()=>{});
 };
 
-/* моды и ресурспаки */
-const ctx=()=>$('#ctx').textContent=`${cur().name} (${kind==='mod'?label(cur()):cur().version})`;
-$('#kind').onclick=e=>{const k=e.target.dataset.k;if(!k)return;kind=k;found=[];
-  $$('#kind button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
-  $('#kt').textContent=t(k==='mod'?'modsT':'packsT');$('#q').placeholder=t(k==='mod'?'modPh':'packPh');ctx();listMods();search()};
-$('#seg').onclick=e=>{const s=e.target.dataset.s;if(!s)return;src=s;$$('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));search()};
+/* Каталог модов, ресурспаков, модпаков и шейдеров */
+let pendingPack = null, catalogRequest = 0, installedListRequest = 0;
+function applyKindView(){
+  $('#kt').textContent=t(({mod:'modsT',resourcepack:'packsT',modpack:'modpacksT',shader:'shadersT'})[kind]||'modsT');
+  $('#q').placeholder=t(kind==='mod'?'modPh':kind==='resourcepack'?'packPh':kind==='shader'?'shaderPh':'modpackPh');
+  $('#packTools').hidden=kind!=='modpack';
+  $$('#kind button').forEach(b=>b.classList.toggle('on',b.dataset.k===kind));
+  ctx();listMods();
+}
+$('#kind').onclick=e=>{
+  const k=e.target.dataset.k;if(!k||k===kind)return;
+  kind=k;$('#q').value='';found=[];searching=false;renderRes();applyKindView();search();
+};
+$('#seg').onclick=e=>{
+  const s=e.target.dataset.s;if(!s||s===src)return;
+  src=s;$$('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
+  found=[];searching=false;renderRes();search();
+};
 $('#sbtn').onclick=()=>search();
 $('#q').onkeydown=e=>{if(e.key==='Enter')search()};
 function renderRes(){
   if(searching){$('#res').innerHTML=`<div class="empty">${t('searching')}</div>`;return}
   $('#res').innerHTML=found.length?found.map((m,i)=>`<div class="mod">${m.icon?`<img src="${esc(m.icon)}" alt="">`:'<div class="ph"></div>'}
     <div><h3>${esc(m.title)}</h3><p>${esc(m.desc)}</p><div class="meta">${esc(m.author)} · ${t('dlsN')}: ${fmt(m.downloads)}</div></div>
-    <button class="btn g" data-n="${i}">${t('install')}</button></div>`).join(''):`<div class="empty">${t('notFound')}</div>`;
+    <button class="btn g" data-n="${i}">${t(kind==='modpack'?'installPackAction':'install')}</button></div>`).join(''):`<div class="empty">${t('notFound')}</div>`;
 }
 async function search(){
-  searching=true;renderRes();
-  try{found=await api.call('search',{src,kind,q:$('#q').value.trim()})}
-  catch(e){found=[];toast(e.message,1)}
-  searching=false;renderRes();
+  const request=++catalogRequest, searchKind=kind, searchSource=src, query=$('#q').value.trim(), selectedInstall=S?.sel;
+  searching=true;found=[];renderRes();
+  try{
+    const results=await api.call('search',{src:searchSource,kind:searchKind,q:query});
+    if(request!==catalogRequest||searchKind!==kind||searchSource!==src||selectedInstall!==S?.sel)return;
+    found=Array.isArray(results)?results:[];
+  }catch(e){
+    if(request===catalogRequest){found=[];toast(e.message,1)}
+  }
+  if(request===catalogRequest){searching=false;renderRes()}
 }
+function startPackInstall(m){
+  pendingPack=m;$('#modpackName').value=m.title;
+  if(!$('#modpackDlg').open)$('#modpackDlg').showModal();
+}
+$('#modpackCancel').onclick=()=>{pendingPack=null;$('#modpackDlg').close()};
+$('#modpackConfirm').onclick=async()=>{
+  if(!pendingPack)return;
+  const b=$('#modpackConfirm');b.disabled=true;$('#packProgress').textContent=t('packInstalling');
+  try{
+    const result=await api.call('installPack',{src:pendingPack.src,id:pendingPack.id,fileId:pendingPack.mainFileId,name:$('#modpackName').value.trim()||pendingPack.title});
+    $('#modpackDlg').close();pendingPack=null;
+    $('#packProgress').textContent=t('packDone')+result.installation.name+` · ${result.files} файлов`+(result.failed?.length?` · Ошибок: ${result.failed.length}`:'');
+    S=await api.call('state');have=new Set(await api.call('installed'));drawBar();drawInst();show('inst');
+  }catch(err){$('#packProgress').textContent=err.message}
+  finally{b.disabled=false}
+};
+$('#importPack').onclick=async()=>{
+  $('#packProgress').textContent=t('packInstalling');
+  try{
+    const result=await api.call('importPack');
+    if(!result)return;
+    S=await api.call('state');have=new Set(await api.call('installed'));drawBar();drawInst();
+    $('#packProgress').textContent=t('packDone')+result.installation.name+` · ${result.files} файлов`+(result.failed?.length?` · Ошибок: ${result.failed.length}`:'');
+    show('inst');
+  }catch(err){$('#packProgress').textContent=err.message;toast(err.message,1)}
+};
 $('#res').onclick=async e=>{
-  const b=e.target.closest('button[data-n]');if(!b)return;const m=found[b.dataset.n];
+  const b=e.target.closest('button[data-n]');if(!b)return;
+  const m=found[Number(b.dataset.n)], installKind=kind;
+  if(!m)return;
+  if(installKind==='modpack'){startPackInstall(m);return}
   b.disabled=true;b.textContent=t('dling');
-  try{const f=await api.call('install',{src:m.src,id:m.id,kind});toast(t('installed')+': '+f.join(', ')+(kind==='resourcepack'?'. '+t('packHint'):''));b.textContent=t('installed');listMods()}
-  catch(err){toast(err.message,1);b.disabled=false;b.textContent=t('install')}
+  try{
+    const f=await api.call('install',{src:m.src,id:m.id,kind:installKind});
+    toast(t('installed')+': '+f.join(', ')+(installKind==='resourcepack'?'. '+t('packHint'):installKind==='shader'?'. '+t('shadersHint'):''));
+    b.textContent=t('installed');listMods();
+  }catch(err){toast(err.message,1);b.disabled=false;b.textContent=t('install')}
 };
 async function listMods(){
-  const l=await api.call('mods',kind);
-  $('#modInst').innerHTML=l.length?l.map(f=>`<div class="inst"><span>${esc(f)}</span><button data-f="${esc(f)}">✕</button></div>`).join(''):`<div class="hint">${t('none')}</div>`;
+  const request=++installedListRequest, selectedKind=kind;
+  try{
+    const l=await api.call('mods',selectedKind);
+    if(request!==installedListRequest||selectedKind!==kind)return;
+    if(selectedKind==='modpack'){
+      $('#modInst').innerHTML=l.length?l.map(f=>`<div class="inst"><span>${esc(f)}</span></div>`).join(''):`<div class="hint">${t('packListHint')}</div>`;
+      return;
+    }
+    $('#modInst').innerHTML=l.length?l.map(f=>`<div class="inst"><span>${esc(f)}</span><button data-f="${esc(f)}">✕</button></div>`).join(''):`<div class="hint">${t('none')}</div>`;
+  }catch(err){if(request===installedListRequest)$('#modInst').innerHTML=`<div class="hint">${esc(err.message)}</div>`}
 }
 $('#modInst').onclick=async e=>{const f=e.target.dataset.f;if(f){await api.call('remove',{kind,f});listMods()}};
-$('#open').onclick=()=>api.call('folder');
-
+$('#open').onclick=()=>api.call('folder',kind);
+api.on('packProgress',message=>{$('#packProgress').textContent=message});
+api.on('packInstance',async()=>{
+  S=await api.call('state');have=new Set(await api.call('installed'));drawBar();drawInst();applyKindView();
+});
+api.on('repairProgress',m=>{$('#repairResult').textContent=m});
 /* настройки */
 $('#save').onclick=async()=>{S=await api.call('set',{ram:+$('#ram').value||4});toast(t('saved'))};
 
@@ -559,10 +738,10 @@ $('#save').onclick=async()=>{S=await api.call('set',{ram:+$('#ram').value||4});t
   $('#v-play').style.backgroundImage=`url("assets/backgrounds/${bgName}")`;
   have=new Set(await api.call('installed'));JP=await api.call('javaPresets');
   $('#nick').value=S.nick;$('#ram').value=S.ram;$('#lang').value=S.lang;$('#jp').value=S.javaPreset||'default';$('#closeOn').checked=S.closeOnLaunch!==false;
-  applyLang();drawAccounts();$('#log').textContent=t('ready');
+  applyLang();drawAccounts();applyKindView();$('#log').textContent=t('ready');
   if(!S.accounts?.length || !S.onboardingComplete){$('#welcomeDlg').showModal()}
   else {const crash=await api.call('lastCrash');if(crash)showCrashReport(crash)}
-  try{V=await api.call('versions')}catch{toast(t('noVers'),1)}
+  await loadVersions(false);
 })();
 </script>
 </body>
