@@ -5,7 +5,6 @@
 <title>Tusklo Launcher</title>
 <style>
 [hidden]{display:none!important}
-
 @font-face{font-family:"MC";src:url("assets/minecraft.ttf") format("truetype");font-display:block}
 :root{
   --bg:#1e1e1f;--panel:#313233;--panel2:#3a3b3c;--line:#48494a;
@@ -19,8 +18,6 @@ body{background:var(--bg);color:var(--text);font:16px/1.35 var(--font);overflow:
 button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--gl);outline-offset:2px}
 .app{display:flex;flex:1;min-height:0}
-
-/* своя панель окна */
 .tb{height:36px;flex:none;background:#171718;border-bottom:1px solid #000;display:flex;align-items:center;gap:10px;padding-left:12px;-webkit-app-region:drag;user-select:none}
 .tb .cube{width:18px;height:18px}
 .tt{flex:1;color:var(--dim);letter-spacing:1px}
@@ -28,8 +25,6 @@ button,input,select{font:inherit;color:inherit}
 .wb:hover{background:#2c2d2e;color:#fff}
 .wb.x:hover{background:#c42b1c}
 .wb svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.6}
-
-/* левая колонка */
 .side{width:220px;background:#171718;border-right:1px solid #000;display:flex;flex-direction:column}
 .ed{display:flex;align-items:center;gap:10px;background:none;border:0;border-left:4px solid transparent;padding:12px;text-align:left;cursor:pointer;color:var(--dim);width:100%}
 .ed:hover{background:#232324;color:var(--text)}
@@ -44,8 +39,6 @@ button,input,select{font:inherit;color:inherit}
 .account-label b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acc b{display:block;overflow:hidden;text-overflow:ellipsis}.acc small{color:var(--dim);font-size:14px}
 .acc select{grid-column:1/-1;width:100%;min-width:0;padding:6px;background:var(--panel2);border:2px solid #000;font-size:14px}
-
-/* основное */
 .content{flex:1;display:flex;flex-direction:column;min-width:0}
 .top{background:var(--panel);border-bottom:1px solid #000;display:flex;justify-content:center;gap:6px}
 .tab{background:none;border:0;padding:14px 22px;color:var(--dim);cursor:pointer;border-bottom:3px solid transparent}
@@ -53,15 +46,11 @@ button,input,select{font:inherit;color:inherit}
 .tab.on{color:var(--text);border-bottom-color:var(--gl)}
 .views{flex:1;overflow:auto;position:relative}
 .view{display:none;min-height:100%}.view.on{display:block}
-
-/* Играть */
 #v-play{position:relative;background:#0b0d12 center/cover no-repeat}
 #v-play:after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.34),transparent 32%,transparent 60%,rgba(0,0,0,.5))}
 .logo{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:0;text-align:center;padding:4vh 18px 0}
 .minecraft-wordmark{display:block;width:min(54vw,520px);height:auto;object-fit:contain;filter:drop-shadow(0 5px 2px rgba(0,0,0,.48))}
 .edition-wordmark{display:block;width:min(29vw,270px);height:auto;margin-top:-33px;object-fit:contain;filter:drop-shadow(0 3px 1px rgba(0,0,0,.55))}
-
-/* нижняя панель */
 .bar{height:92px;flex:none;background:var(--panel);border-top:1px solid #000;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 24px;gap:16px}
 .sel select{width:260px;max-width:100%;background:#1e1e1f;border:2px solid #000;padding:9px 10px;cursor:pointer}
 .sel label{display:block;color:var(--dim);margin-bottom:3px}
@@ -70,15 +59,11 @@ button,input,select{font:inherit;color:inherit}
 .play b{display:block;font-size:24px;font-weight:400;letter-spacing:2px;text-shadow:0 2px 0 rgba(0,0,0,.4)}
 .play small{display:block;color:#d5e9cd}
 .play:hover:not(:disabled){--pixel-fill:#46992f}
-.play:active:not(:disabled){padding-top:12px}
-.play:active:not(:disabled)::before{box-shadow:inset 0 -2px 0 var(--gd),inset 0 2px 0 var(--gl)}
 .play:disabled{filter:grayscale(.5) brightness(.8);cursor:wait}
 .prog{justify-self:end;width:260px;max-width:100%;color:var(--dim)}
 .pbar{height:8px;background:#111;border:1px solid #000;margin-bottom:5px}
 .pbar i{display:block;height:100%;width:0;background:var(--gl);transition:width .15s}
 #log{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
-
-/* общие */
 .pad{padding:24px 32px}
 h2{font-size:24px;font-weight:400;margin-bottom:16px}
 .btn{position:relative;isolation:isolate;background:#080808;--pixel-fill:var(--panel2);border:0;padding:8px 16px;cursor:pointer;clip-path:polygon(0 6px,6px 6px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 6px) calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 6px),0 calc(100% - 6px))}
@@ -90,12 +75,10 @@ h2{font-size:24px;font-weight:400;margin-bottom:16px}
 .btn:disabled{opacity:.55;cursor:wait}
 input[type=text],input[type=password],input[type=number],.field select{width:100%;background:#1e1e1f;border:2px solid #000;padding:8px 10px}
 label{display:block;color:var(--dim);margin-bottom:4px}
-.hint{color:var(--dim);margin-top:4px}.hint a{color:var(--gl)}
+.hint{color:var(--dim);margin-top:4px}
 .chk{display:inline-flex;gap:8px;align-items:center;margin:6px 14px 0 0;color:var(--dim)}
 .chk.s{color:var(--text);margin:0}
 .chk input{width:18px;height:18px;accent-color:var(--gl)}
-
-/* установки */
 .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
 .row{display:grid;grid-template-columns:48px 1fr auto;gap:14px;align-items:center;padding:12px 14px;background:var(--panel);border:2px solid #000;margin-bottom:8px}
 .row.cur{border-color:var(--gl)}
@@ -108,34 +91,14 @@ dialog{margin:auto;background:var(--panel);color:var(--text);border:2px solid #0
 dialog::backdrop{background:rgba(0,0,0,.65)}
 dialog .field{margin-bottom:14px}
 .dlg-act{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
-.dialog-wide{width:620px;max-height:86vh;overflow:auto}
-.dialog-wide h2{margin-bottom:12px}
-.dialog-wide p{color:var(--dim);margin-bottom:12px}
 .account-list{display:grid;gap:8px;margin:8px 0 14px}
 .account-item{display:grid;grid-template-columns:36px minmax(0,1fr) auto auto;gap:8px;align-items:center;background:var(--panel);padding:9px;border:2px solid #000}
 .account-item small{display:block;color:var(--dim)}
 .account-add{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
-.account-add input{width:100%}
-.welcome-dialog{width:500px}
-.welcome-actions{display:grid;gap:10px;margin:16px 0}
-.welcome-actions .btn{width:100%;padding:12px}
-.error-text{color:#ff8a80;min-height:20px;font-size:14px}
-.crash-dialog{width:720px;max-height:88vh;overflow:auto}
-.crash-mod{display:flex;justify-content:space-between;gap:12px;padding:9px;background:var(--panel);border:2px solid #000;margin:7px 0}
-.crash-mod small{display:block;color:var(--dim)}
-.crash-log{margin-top:12px}
-.crash-log summary{cursor:pointer;color:var(--dim);padding:8px 0}
-.crash-log pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111;padding:12px;max-height:190px;overflow:auto;font:12px/1.4 Consolas,monospace;color:#ddd}
-.repair-result{padding:9px 0;color:var(--dim)}
-@media(max-width:700px){.account-item{grid-template-columns:36px minmax(0,1fr) auto}.account-item .remove-account{grid-column:3}.account-add{grid-template-columns:1fr}.crash-dialog{width:94vw}}
-
-/* моды */
+.ely-add{display:grid;gap:8px}.ely-add [hidden]{display:none}
 .sbar{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}.sbar input{flex:1;min-width:160px}
 .seg{display:flex;flex-wrap:wrap;gap:4px}
 .kind-tools{display:flex;gap:8px;align-items:center;margin:0 0 14px;flex-wrap:wrap}
-.kind-tools[hidden]{display:none}
-.version-status{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.version-status button{padding:5px 10px;flex-shrink:0}
 .tool-note{color:var(--dim);font-size:14px;max-width:720px}
 #kind button{font-size:14px;padding:8px 11px}
 .pack-progress{color:var(--dim);min-height:20px;margin-top:8px}
@@ -155,10 +118,88 @@ dialog .field{margin-bottom:14px}
 .inst button{background:none;border:0;color:var(--red);cursor:pointer}
 .empty{color:var(--dim);padding:24px 0}
 .form{max-width:480px;display:grid;gap:18px}
+.upd-box{background:var(--panel);border:2px solid #000;padding:14px;display:grid;gap:10px}
+.upd-actions{display:flex;gap:8px;flex-wrap:wrap}
 .toast{position:fixed;right:20px;bottom:110px;background:var(--panel2);border:2px solid #000;border-left:5px solid var(--gl);padding:12px 16px;max-width:360px;display:none;z-index:9}
 .toast.err{border-left-color:var(--red)}
-@media (max-width:1000px){.layout{grid-template-columns:1fr}.sidebox{position:static}.bar{grid-template-columns:1fr auto}.prog{display:none}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@keyframes viewIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes viewIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes dlgIn {
+  from { opacity: 0; transform: scale(0.96) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes flyIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.view.on #instList > .row,
+.view.on #res > .mod,
+.view.on #modInst > .inst,
+.view.on #v-set .form > * {
+  opacity: 0;
+  animation: flyIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+
+.view.on #instList > .row:nth-child(n+12),
+.view.on #res > .mod:nth-child(n+12),
+.view.on #modInst > .inst:nth-child(n+12) {
+  animation-delay: 280ms;
+}
+
+
+
+
+.view.on {
+  animation: viewIn 0.16s ease-out both;
+}
+.views {
+  flex: 1;
+  overflow: auto;
+  position: relative;
+  scrollbar-gutter: stable;
+}
+#instList, #res, #modInst, #v-set .form {
+  overflow-x: clip;
+}
+.mod, .row, .account-item { animation: cardIn 0.18s ease-out both; }
+dialog[open] { animation: dlgIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.toast.show { display: block; animation: toastIn 0.2s ease-out both; }
+
+.btn, .seg button, .tab, .ed, .wb {
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+}
+.btn:active:not(:disabled), .seg button:active:not(:disabled) { transform: translateY(1px); }
+.play { transition: filter 0.15s ease, transform 0.08s ease; }
+.play:active:not(:disabled) { transform: translateY(1px); }
+.pbar i { transition: width 0.2s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .view.on #instList > .row,
+  .view.on #res > .mod,
+  .view.on #modInst > .inst,
+  .view.on #v-set .form > * {
+    opacity: 1 !important;
+    animation: none !important;
+  }
+}
 </style>
 </head>
 <body>
@@ -199,8 +240,16 @@ dialog .field{margin-bottom:14px}
       <div class="view" id="v-mods"><div class="pad">
         <h2><span id="kt"></span>: <span id="ctx"></span></h2>
         <div class="sbar">
-          <div class="seg" id="kind"><button data-k="mod" class="on" data-i="modsT"></button><button data-k="resourcepack" data-i="packsT"></button><button data-k="modpack" data-i="modpacksT"></button><button data-k="shader" data-i="shadersT"></button></div>
-          <div class="seg" id="seg"><button data-s="modrinth" class="on">Modrinth</button><button data-s="curseforge">CurseForge</button></div>
+          <div class="seg" id="kind">
+            <button data-k="mod" class="on" data-i="modsT"></button>
+            <button data-k="resourcepack" data-i="packsT"></button>
+            <button data-k="modpack" data-i="modpacksT"></button>
+            <button data-k="shader" data-i="shadersT"></button>
+          </div>
+          <div class="seg" id="seg">
+            <button data-s="modrinth" class="on">Modrinth</button>
+            <button data-s="curseforge">CurseForge</button>
+          </div>
           <input type="text" id="q">
           <button class="btn g" id="sbtn" data-i="find"></button>
         </div>
@@ -219,6 +268,16 @@ dialog .field{margin-bottom:14px}
       <div class="view" id="v-set"><div class="pad">
         <h2 data-i="settings"></h2>
         <div class="form">
+          <div class="upd-box">
+            <label data-i="updates"></label>
+            <div class="hint" id="updStatus">—</div>
+            <div class="pbar"><i id="updBar"></i></div>
+            <div class="upd-actions">
+              <button class="btn" id="updCheck" data-i="checkUpdates"></button>
+              <button class="btn g" id="updDownload" data-i="downloadUpdate" hidden></button>
+              <button class="btn g" id="updInstall" data-i="installUpdate" hidden></button>
+            </div>
+          </div>
           <div class="field"><label for="lang" data-i="language"></label>
             <select id="lang"><option value="ru">Русский</option><option value="en">English</option><option value="uk">Українська</option></select>
             <div class="hint" data-i="langHint"></div></div>
@@ -229,6 +288,16 @@ dialog .field{margin-bottom:14px}
             <div class="account-list" id="accountsList"></div>
             <div class="hint" data-i="msHint"></div>
             <button class="btn g" id="ms" style="margin-top:10px" data-i="addMicrosoft"></button>
+          </div>
+          <div class="field">
+            <label for="elyUser" data-i="elyTitle"></label>
+            <div class="ely-add">
+              <input type="text" id="elyUser" autocomplete="off" spellcheck="false">
+              <input type="password" id="elyPass" autocomplete="off">
+              <input type="text" id="elyTotp" inputmode="numeric" maxlength="6" autocomplete="off" hidden>
+              <button class="btn g" id="elyAdd" data-i="addEly"></button>
+            </div>
+            <div class="hint" data-i="elyHint"></div>
           </div>
           <div class="field">
             <label for="nick" data-i="offNick"></label>
@@ -255,40 +324,10 @@ dialog .field{margin-bottom:14px}
   </div>
 </div>
 
-
-<dialog id="welcomeDlg" class="welcome-dialog">
-  <h2 data-i="welcomeTitle"></h2>
-  <p data-i="welcomeText"></p>
-  <div class="welcome-actions">
-    <button class="btn g" id="welcomeMs" data-i="welcomeMicrosoft"></button>
-    <div class="field">
-      <label for="welcomeNick" data-i="offNick"></label>
-      <input type="text" id="welcomeNick" maxlength="16" placeholder="Steve_123" style="width:100%">
-      <button class="btn" id="welcomeOff" style="width:100%;margin-top:8px" data-i="welcomeOffline"></button>
-    </div>
-  </div>
-  <div id="welcomeError" class="error-text"></div>
-</dialog>
-
-
 <dialog id="modpackDlg">
   <h2 data-i="modpackInstallTitle"></h2>
   <div class="field"><label for="modpackName" data-i="name"></label><input id="modpackName" type="text" maxlength="48"></div>
   <div class="dlg-act"><button class="btn" id="modpackCancel" data-i="cancel"></button><button class="btn g" id="modpackConfirm" data-i="install"></button></div>
-</dialog>
-
-<dialog id="crashDlg" class="crash-dialog">
-  <h2 data-i="crashTitle"></h2>
-  <p id="crashMessage"></p>
-  <div><b data-i="crashBuild"></b>: <span id="crashBuildInfo"></span></div>
-  <h3 style="margin-top:14px" data-i="crashMissing"></h3>
-  <div id="crashMods"></div>
-  <div id="repairResult" class="repair-result"></div>
-  <details class="crash-log"><summary data-i="showCrashLog"></summary><pre id="crashLog"></pre></details>
-  <div class="dlg-act">
-    <button class="btn" id="crashClose" data-i="closeCrash"></button>
-    <button class="btn g" id="crashFix" data-i="repairBuild"></button>
-  </div>
 </dialog>
 
 <dialog id="dlg">
@@ -299,450 +338,395 @@ dialog .field{margin-bottom:14px}
     <label class="chk"><input type="checkbox" id="fSnap"><span data-i="snaps"></span></label>
     <label class="chk"><input type="checkbox" id="fOld"><span data-i="oldV"></span></label></div>
   <div class="field"><label for="nLdr" data-i="loader"></label>
-    <select id="nLdr"><option value="vanilla" data-i="vanilla"></option><option value="fabric">Fabric</option><option value="quilt">Quilt</option><option value="forge">Forge</option><option value="neoforge">NeoForge</option><option value="optifine" data-i="optifineLoader"></option></select>
-    <div class="hint" id="optifineLoaderHint" data-i="optifineLoaderHint" hidden></div></div>
+    <select id="nLdr"><option value="vanilla" data-i="vanilla"></option><option value="fabric">Fabric</option><option value="quilt">Quilt</option><option value="forge">Forge</option><option value="neoforge">NeoForge</option><option value="optifine" data-i="optifineLoader"></option></select></div>
   <div class="dlg-act"><button class="btn" id="nCancel" data-i="cancel"></button><button class="btn g" id="nCreate" data-i="create"></button></div>
+</dialog>
+<dialog id="crashDlg" class="crash-dialog">
+  <h2>Сборка завершилась с ошибкой</h2>
+  <p id="crashMessage"></p>
+  <div><b>Сборка</b>: <span id="crashBuildInfo"></span></div>
+  <h3 style="margin-top:14px">Что нужно установить</h3>
+  <div id="crashMods"></div>
+  <div id="repairResult" class="repair-result"></div>
+  <details class="crash-log">
+    <summary>Показать лог ошибки</summary>
+    <pre id="crashLog"></pre>
+  </details>
+  <div class="dlg-act">
+    <button class="btn" id="crashClose">Закрыть</button>
+    <button class="btn g" id="crashFix">Исправить сборку</button>
+  </div>
 </dialog>
 <div class="toast" id="toast"></div>
 
 <script>
-const I18N={
-ru:{settings:'Настройки',play:'Играть',inst:'Установки',mods:'Моды и ресурспаки',installation:'Установка',playBtn:'ИГРАТЬ',starting:'ЗАПУСК…',ready:'Готов к запуску',willDl:'будет скачана',offline:'Офлайн',newInst:'Новая установка',dled:'скачана',notDled:'не скачана',download:'Скачать',unlist:'Убрать из списка',name:'Название',version:'Версия',snaps:'Снапшоты',oldV:'Старые версии',loader:'Загрузчик',vanilla:'Без модов',cancel:'Отмена',create:'Создать',untitled:'Без названия',modsT:'Моды',packsT:'Ресурспаки',find:'Найти',modPh:'Название мода, например Sodium',packPh:'Название ресурспака, например Faithful',install:'Установить',dling:'Скачиваем…',installed:'Установлено',installedH:'Установлено',none:'Пока пусто',openFolder:'Открыть папку игры',searching:'Ищем…',notFound:'Ничего не найдено для этой версии. Попробуй другой запрос.',dlsN:'скачиваний',mln:'млн',thou:'тыс.',packHint:'Включи в игре: Настройки → Ресурспаки',account:'Аккаунт',msLogin:'Войти через Microsoft',msHint:'Лицензионный вход: работает на любых серверах.',offNick:'Офлайн-ник',offHint:'Режим без лицензии: одиночная игра и локальные серверы.',useOff:'Использовать офлайн-ник',ram:'Память, ГБ',language:'Язык (лаунчер и игра)',langHint:'Язык игры применяется при следующем запуске.',closeOn:'Закрывать лаунчер при запуске игры',closeHint:'Освобождает оперативную память. Лаунчер откроется снова, если игра завершится с ошибкой.',save:'Сохранить',saved:'Сохранено',dlDone:'Версия {v} скачана',dlFail:'Не удалось скачать: ',dlProg:'Скачивание {id}: {p}%',javaProg:'Скачивание Java: {p}%',closed:'Игра закрыта',crashed:'Игра завершилась с ошибкой',loggedIn:'Вход выполнен: ',loginFail:'Вход не выполнен: ',offOn:'Офлайн-режим включён',noVers:'Нет связи со списком версий Mojang',javaPreset:'Профиль Java (JVM)',javaArgs:'Аргументы JVM',javaHint:'Применяются при следующем запуске. Объём памяти (-Xmx) задаётся полем выше.',noArgs:'нет дополнительных аргументов',pDefault:'По умолчанию',pOpt:'Оптимизация',pMods:'Сборки с модами',pLow:'Слабый ПК',pCustom:'Свои аргументы',d_default:'Без дополнительных аргументов.',d_optimize:'Настройка сборщика мусора G1: помогает уменьшить подвисания.',d_mods:'Для тяжёлых сборок: больше места под короткоживущие объекты.',d_lowend:'Для слабых ПК: ниже потребление памяти, FPS может быть чуть ниже.',d_custom:'Впиши свои аргументы через пробел.'},
-en:{settings:'Settings',play:'Play',inst:'Installations',mods:'Mods & resource packs',installation:'Installation',playBtn:'PLAY',starting:'STARTING…',ready:'Ready to play',willDl:'will be downloaded',offline:'Offline',newInst:'New installation',dled:'downloaded',notDled:'not downloaded',download:'Download',unlist:'Remove from list',name:'Name',version:'Version',snaps:'Snapshots',oldV:'Old versions',loader:'Loader',vanilla:'Vanilla (no mods)',cancel:'Cancel',create:'Create',untitled:'Untitled',modsT:'Mods',packsT:'Resource packs',find:'Search',modPh:'Mod name, e.g. Sodium',packPh:'Resource pack name, e.g. Faithful',install:'Install',dling:'Downloading…',installed:'Installed',installedH:'Installed',none:'Nothing yet',openFolder:'Open game folder',searching:'Searching…',notFound:'Nothing found for this version. Try another query.',dlsN:'downloads',mln:'M',thou:'K',packHint:'Enable it in game: Options → Resource Packs',account:'Account',msLogin:'Sign in with Microsoft',msHint:'Licensed sign-in: works on any server.',offNick:'Offline nickname',offHint:'Unlicensed mode: singleplayer and local servers only.',useOff:'Use offline nickname',ram:'Memory, GB',language:'Language (launcher and game)',langHint:'The game language is applied on the next launch.',closeOn:'Close the launcher when the game starts',closeHint:'Frees up RAM. The launcher reopens if the game crashes.',save:'Save',saved:'Saved',dlDone:'Version {v} downloaded',dlFail:'Download failed: ',dlProg:'Downloading {id}: {p}%',javaProg:'Downloading Java: {p}%',closed:'Game closed',crashed:'The game exited with an error',loggedIn:'Signed in: ',loginFail:'Sign-in failed: ',offOn:'Offline mode enabled',noVers:'Cannot reach the Mojang version list',javaPreset:'Java (JVM) profile',javaArgs:'JVM arguments',javaHint:'Applied on the next launch. Memory (-Xmx) is set by the field above.',noArgs:'no extra arguments',pDefault:'Default',pOpt:'Optimization',pMods:'Modpacks',pLow:'Low-end PC',pCustom:'Custom arguments',d_default:'No extra arguments.',d_optimize:'Tuned G1 garbage collector: helps reduce stutters.',d_mods:'For heavy modpacks: more room for short-lived objects.',d_lowend:'For weak PCs: lower memory use, FPS may be slightly lower.',d_custom:'Enter your own arguments separated by spaces.'},
-uk:{settings:'Налаштування',play:'Грати',inst:'Встановлення',mods:'Моди та ресурспаки',installation:'Встановлення',playBtn:'ГРАТИ',starting:'ЗАПУСК…',ready:'Готово до запуску',willDl:'буде завантажено',offline:'Офлайн',newInst:'Нове встановлення',dled:'завантажено',notDled:'не завантажено',download:'Завантажити',unlist:'Прибрати зі списку',name:'Назва',version:'Версія',snaps:'Снапшоти',oldV:'Старі версії',loader:'Завантажувач',vanilla:'Без модів',cancel:'Скасувати',create:'Створити',untitled:'Без назви',modsT:'Моди',packsT:'Ресурспаки',find:'Знайти',modPh:'Назва моду, наприклад Sodium',packPh:'Назва ресурспаку, наприклад Faithful',install:'Встановити',dling:'Завантажуємо…',installed:'Встановлено',installedH:'Встановлено',none:'Поки порожньо',openFolder:'Відкрити теку гри',searching:'Шукаємо…',notFound:'Нічого не знайдено для цієї версії. Спробуй інший запит.',dlsN:'завантажень',mln:'млн',thou:'тис.',packHint:'Увімкни в грі: Налаштування → Ресурспаки',account:'Акаунт',msLogin:'Увійти через Microsoft',msHint:'Ліцензійний вхід: працює на будь-яких серверах.',offNick:'Офлайн-нік',offHint:'Режим без ліцензії: одиночна гра та локальні сервери.',useOff:'Використати офлайн-нік',ram:'Пам’ять, ГБ',language:'Мова (лаунчер і гра)',langHint:'Мова гри застосовується під час наступного запуску.',closeOn:'Закривати лаунчер під час запуску гри',closeHint:'Звільняє оперативну пам’ять. Лаунчер відкриється знову, якщо гра завершиться з помилкою.',save:'Зберегти',saved:'Збережено',dlDone:'Версію {v} завантажено',dlFail:'Не вдалося завантажити: ',dlProg:'Завантаження {id}: {p}%',javaProg:'Завантаження Java: {p}%',closed:'Гру закрито',crashed:'Гра завершилася з помилкою',loggedIn:'Вхід виконано: ',loginFail:'Вхід не виконано: ',offOn:'Офлайн-режим увімкнено',noVers:'Немає зв’язку зі списком версій Mojang',javaPreset:'Профіль Java (JVM)',javaArgs:'Аргументи JVM',javaHint:'Застосовуються під час наступного запуску. Обсяг пам’яті (-Xmx) задається полем вище.',noArgs:'немає додаткових аргументів',pDefault:'За замовчуванням',pOpt:'Оптимізація',pMods:'Збірки з модами',pLow:'Слабкий ПК',pCustom:'Власні аргументи',d_default:'Без додаткових аргументів.',d_optimize:'Налаштування збирача сміття G1: допомагає зменшити підвисання.',d_mods:'Для важких збірок: більше місця під короткоживучі об’єкти.',d_lowend:'Для слабких ПК: менше споживання пам’яті, FPS може бути трохи нижчим.',d_custom:'Впиши власні аргументи через пробіл.'}
-};
-Object.assign(I18N.ru, {
-  accountManager:'Аккаунты (мультиаккаунт)', addMicrosoft:'Добавить Microsoft аккаунт', addOffline:'Добавить офлайн',
-  activeAccount:'Выбран', selectAccount:'Выбрать', removeAccount:'Удалить', welcomeTitle:'Добро пожаловать в Tusklo Launcher!',
-  welcomeText:'Для начала создай аккаунт Minecraft. Позже можно будет добавить несколько и переключаться между ними.',
-  welcomeMicrosoft:'Войти через Microsoft', welcomeOffline:'Создать офлайн-аккаунт', welcomeError:'Не удалось создать аккаунт: ',
-  crashTitle:'Сборка завершилась с ошибкой', crashBuild:'Сборка', crashMissing:'Что нужно установить',
-  noMissingMods:'В логе не удалось определить конкретные недостающие моды. Посмотри подробный лог ниже.',
-  repairBuild:'Исправить сборку', closeCrash:'Закрыть', showCrashLog:'Показать лог ошибки',
-  repairWorking:'Проверяем и устанавливаем недостающие моды…', repairDone:'Установлено: ', repairSome:'Не всё удалось установить: ',
-  repairNone:'Не найдено модов для автоматической установки.', repairRestart:'Запусти сборку ещё раз после исправления.',
-  accountRemoved:'Аккаунт удалён', accountAdded:'Аккаунт добавлен: ', accountSwitched:'Аккаунт выбран: ',
-});
-Object.assign(I18N.en, {
-  accountManager:'Accounts (multi-account)', addMicrosoft:'Add Microsoft account', addOffline:'Add offline',
-  activeAccount:'Selected', selectAccount:'Select', removeAccount:'Remove', welcomeTitle:'Welcome to Tusklo Launcher!',
-  welcomeText:'Create a Minecraft account to get started. You can add more accounts and switch between them later.',
-  welcomeMicrosoft:'Sign in with Microsoft', welcomeOffline:'Create offline account', welcomeError:'Could not create account: ',
-  crashTitle:'The installation crashed', crashBuild:'Installation', crashMissing:'What needs to be installed',
-  noMissingMods:'No exact missing mod could be identified from the log. See the detailed log below.',
-  repairBuild:'Repair installation', closeCrash:'Close', showCrashLog:'Show crash log',
-  repairWorking:'Checking and installing missing mods…', repairDone:'Installed: ', repairSome:'Some items could not be installed: ',
-  repairNone:'No mods were identified for automatic installation.', repairRestart:'Launch the installation again after repair.',
-  accountRemoved:'Account removed', accountAdded:'Account added: ', accountSwitched:'Selected account: ',
-});
-Object.assign(I18N.ru, {
-  modpacksT:'Модпаки', shadersT:'Шейдеры', optifineT:'OptiFine', importPack:'Импортировать модпак',
-  packImportHint:'Modrinth .mrpack или CurseForge .zip. Для каждого модпака создаётся отдельная установка.',
-  modpackInstallTitle:'Установка модпака', optifineTitle:'OptiFine',
-  optifineHint:'Tusklo открывает официальное зеркало OptiFine, перехватывает JAR и проверяет его перед установкой в mods совместимой сборки Forge/NeoForge. Если сайт попросит подтверждение, нажми Download в небольшом окне.',
-  optifineSite:'Официальный сайт', optifineImport:'Выбрать JAR', shadersHint:'Шейдерпаки сохраняются в shaderpacks. Включи их в настройках шейдеров внутри игры.',
-  repairSearching:'Ищем названия модов на Modrinth и CurseForge…', repairUnresolved:'Название не удалось подтвердить по ID из лога',
-  repairPossible:'Возможные совпадения (не устанавливаются автоматически)', packInstalling:'Установка модпака…', packDone:'Модпак установлен в отдельную установку: ',
-  loaderForge:'Forge', loaderNeoForge:'NeoForge', optifineUnsupported:'Для этой версии/загрузчика OptiFine может быть несовместим.', installPackAction:'Установить', packListHint:'Каждый модпак создаёт отдельную установку. Список смотри во вкладке «Установки».', shaderPh:'Название шейдера, например Complementary', modpackPh:'Название модпака, например Fabulously Optimized'
-});
-Object.assign(I18N.en, {
-  modpacksT:'Modpacks', shadersT:'Shaders', optifineT:'OptiFine', importPack:'Import modpack',
-  packImportHint:'Modrinth .mrpack or CurseForge .zip. Each modpack gets a separate installation.',
-  modpackInstallTitle:'Install modpack', optifineTitle:'OptiFine',
-  optifineHint:'Tusklo opens the official OptiFine mirror, captures the JAR download and validates it before installing into a compatible Forge/NeoForge mods folder. If the site asks for confirmation, click Download in the small window.',
-  optifineSite:'Official website', optifineImport:'Choose JAR', shadersHint:'Shader packs are saved in shaderpacks. Enable them from the in-game shader settings.',
-  repairSearching:'Looking up mod names on Modrinth and CurseForge…', repairUnresolved:'Could not verify a project name for this log ID',
-  repairPossible:'Possible matches (not installed automatically)', packInstalling:'Installing modpack…', packDone:'Modpack installed as a separate installation: ',
-  loaderForge:'Forge', loaderNeoForge:'NeoForge', optifineUnsupported:'OptiFine may not support this game version or loader.', installPackAction:'Install', packListHint:'Each modpack creates a separate installation. See the Installations tab.', shaderPh:'Shader name, e.g. Complementary', modpackPh:'Modpack name, e.g. Fabulously Optimized'
-});
-Object.assign(I18N.uk, {
-  modpacksT:'Модпаки', shadersT:'Шейдери', optifineT:'OptiFine', importPack:'Імпортувати модпак',
-  packImportHint:'Modrinth .mrpack або CurseForge .zip. Для кожного модпака створюється окреме встановлення.',
-  modpackInstallTitle:'Встановлення модпака', optifineTitle:'OptiFine',
-  optifineHint:'Tusklo відкриває офіційне дзеркало OptiFine, перехоплює JAR і перевіряє його перед встановленням у mods сумісної збірки Forge/NeoForge. Якщо сайт попросить підтвердження, натисни Download у невеликому вікні.',
-  optifineSite:'Офіційний сайт', optifineImport:'Вибрати JAR', shadersHint:'Шейдерпаки зберігаються в shaderpacks. Увімкни їх у налаштуваннях шейдерів у грі.',
-  repairSearching:'Шукаємо назви модів на Modrinth і CurseForge…', repairUnresolved:'Не вдалося підтвердити назву за ID з журналу',
-  repairPossible:'Можливі збіги (не встановлюються автоматично)', packInstalling:'Встановлення модпака…', packDone:'Модпак встановлено окремо: ',
-  optifineUnsupported:'Спочатку обери встановлення Forge або NeoForge. Сумісність JAR залежить від версій.',
-  installPackAction:'Встановити', packListHint:'Кожен модпак створює окреме встановлення. Переглянь вкладку «Встановлення».',
-  shaderPh:'Назва шейдера, наприклад Complementary', modpackPh:'Назва модпака, наприклад Fabulously Optimized'
-});
-Object.assign(I18N.ru, {
-  optifineLoader:'OptiFine (автоустановка)', optifineLoaderHint:'Tusklo автоматически найдёт совместимую сборку на официальном сайте, установит Forge/NeoForge нужной версии и скачает OptiFine в папку mods этой установки.',
-  reloadVersions:'Обновить', versionsLoading:'Загружаем версии Minecraft…', versionsLoaded:'Доступно версий: {count}',
-  versionsCache:'Показан сохранённый список версий. Интернет временно недоступен.', versionsFailed:'Не удалось получить версии Minecraft. Проверь интернет и нажми «Обновить».',
-  optifineFolderTitle:'Автоматическая установка OptiFine', optifineFolderMessage:'Tusklo установит совместимую версию OptiFine непосредственно в выбранную сборку.',
-  optifineInstallCancelled:'Установка OptiFine отменена.', optifineVersionMissing:'Совместимая версия OptiFine не найдена для этой версии Minecraft.',
-  optifineJarInvalid:'Официальный сервер не вернул корректный JAR OptiFine.'
-});
-Object.assign(I18N.en, {
-  optifineLoader:'OptiFine (automatic install)', optifineLoaderHint:'Tusklo finds a compatible official build, installs the required Forge/NeoForge version, and downloads OptiFine into this installation’s mods folder.',
-  reloadVersions:'Refresh', versionsLoading:'Loading Minecraft versions…', versionsLoaded:'Available versions: {count}',
-  versionsCache:'Showing the saved version list. Internet is temporarily unavailable.', versionsFailed:'Could not load Minecraft versions. Check your connection and press Refresh.',
-  optifineFolderTitle:'Automatic OptiFine installation', optifineFolderMessage:'Tusklo installs a compatible OptiFine build directly into the selected instance.',
-  optifineInstallCancelled:'OptiFine installation was cancelled.', optifineVersionMissing:'No compatible OptiFine build was found for this Minecraft version.',
-  optifineJarInvalid:'The official server did not return a valid OptiFine JAR.'
-});
-Object.assign(I18N.uk, {
-  optifineLoader:'OptiFine (автовстановлення)', optifineLoaderHint:'Tusklo знайде сумісну офіційну збірку, встановить потрібну версію Forge/NeoForge та завантажить OptiFine у папку mods цього встановлення.',
-  reloadVersions:'Оновити', versionsLoading:'Завантажуємо версії Minecraft…', versionsLoaded:'Доступно версій: {count}',
-  versionsCache:'Показано збережений список версій. Інтернет тимчасово недоступний.', versionsFailed:'Не вдалося отримати версії Minecraft. Перевір інтернет і натисни «Оновити».',
-  optifineFolderTitle:'Автоматичне встановлення OptiFine', optifineFolderMessage:'Tusklo встановить сумісну версію OptiFine безпосередньо в обрану збірку.',
-  optifineInstallCancelled:'Встановлення OptiFine скасовано.', optifineVersionMissing:'Сумісну версію OptiFine не знайдено для цієї версії Minecraft.',
-  optifineJarInvalid:'Офіційний сервер не повернув коректний JAR OptiFine.'
-});
-
-Object.assign(I18N.uk, {
-  accountManager:'Акаунти (мультиакаунт)', addMicrosoft:'Додати Microsoft акаунт', addOffline:'Додати офлайн',
-  activeAccount:'Обрано', selectAccount:'Обрати', removeAccount:'Видалити', welcomeTitle:'Ласкаво просимо до Tusklo Launcher!',
-  welcomeText:'Створи акаунт Minecraft для початку. Пізніше можна буде додати кілька акаунтів і перемикатися між ними.',
-  welcomeMicrosoft:'Увійти через Microsoft', welcomeOffline:'Створити офлайн-акаунт', welcomeError:'Не вдалося створити акаунт: ',
-  crashTitle:'Встановлення завершилося з помилкою', crashBuild:'Встановлення', crashMissing:'Що потрібно встановити',
-  noMissingMods:'У журналі не вдалося визначити конкретні відсутні моди. Переглянь докладний журнал нижче.',
-  repairBuild:'Виправити збірку', closeCrash:'Закрити', showCrashLog:'Показати журнал помилки',
-  repairWorking:'Перевіряємо та встановлюємо відсутні моди…', repairDone:'Встановлено: ', repairSome:'Не все вдалося встановити: ',
-  repairNone:'Не знайдено модів для автоматичного встановлення.', repairRestart:'Запусти збірку ще раз після виправлення.',
-  accountRemoved:'Акаунт видалено', accountAdded:'Акаунт додано: ', accountSwitched:'Обрано акаунт: ',
-});
-const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const LD={vanilla:'Vanilla',fabric:'Fabric',quilt:'Quilt',forge:'Forge',neoforge:'NeoForge',optifine:'OptiFine'};
-let S,V=[],have=new Set(),src='modrinth',kind='mod',found=[],busy=null,dlp={},searching=false,JP={};
-const t=(k,v={})=>{let s=(I18N[S&&S.lang]||I18N.ru)[k]??I18N.ru[k]??k;for(const x in v)s=s.replace('{'+x+'}',v[x]);return s};
-const toast=(m,e)=>{m=String(m).replace(/Error invoking remote method '[^']+': (Error: )?/,'');const el=$('#toast');el.textContent=m;el.className='toast'+(e?' err':'');el.style.display='block';clearTimeout(el._h);el._h=setTimeout(()=>el.style.display='none',4500)};
-const fmt=n=>n>=1e6?(n/1e6).toFixed(1)+' '+t('mln'):n>=1e3?Math.round(n/1e3)+' '+t('thou'):n;
-const cur=()=>S.installs.find(i=>i.id===S.sel)||S.installs[0];
-const label=i=>`${LD[i.loader]||i.loader} ${i.version}${i.loaderVersion?' · '+i.loaderVersion:''}`;
-
-/* окно */
-$$('.wb').forEach(b=>b.onclick=()=>api.call('win',b.dataset.w));
-
-/* язык */
-function applyLang(){
-  document.documentElement.lang=S.lang;
-  $$('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
-  $('#kt').textContent=t(({mod:'modsT',resourcepack:'packsT',modpack:'modpacksT',shader:'shadersT'})[kind]||'modsT');
-  $('#q').placeholder=t(kind==='mod'?'modPh':kind==='resourcepack'?'packPh':kind==='shader'?'shaderPh':kind==='modpack'?'modpackPh':'');
-  who();drawAccounts();drawBar();drawInst();ctx();renderRes();listMods();jpUpdate();
-}
-$('#lang').onchange=async e=>{S=await api.call('set',{lang:e.target.value});applyLang();$('#log').textContent=t('ready')};
-$('#closeOn').onchange=async e=>{S=await api.call('set',{closeOnLaunch:e.target.checked})};
-
-/* аргументы JVM */
-function jpUpdate(){
-  const p=$('#jp').value,c=p==='custom';
-  $('#jpd').textContent=t('d_'+p);$('#ja').readOnly=!c;
-  $('#ja').value=c?(S.javaArgs||''):(JP[p]||'');$('#ja').placeholder=t('noArgs');
-}
-$('#jp').onchange=async()=>{S=await api.call('set',{javaPreset:$('#jp').value});jpUpdate()};
-$('#ja').onchange=async()=>{if(!$('#ja').readOnly)S=await api.call('set',{javaArgs:$('#ja').value.trim()})};
-
-/* навигация */
-function show(v){
-  $$('.tab').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  $('#edJava').classList.toggle('on',v!=='set');$('#edSet').classList.toggle('on',v==='set');
-  $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
-  if(v==='inst')drawInst();
-  if(v==='mods'){applyKindView();search()}
-}
-$$('.tab').forEach(b=>b.onclick=()=>show(b.dataset.v));
-$('#edJava').onclick=()=>show('play');$('#edSet').onclick=()=>show('set');
-
-function activeAccount(){return (S.accounts||[]).find(a=>a.id===S.activeAccountId)||null}
-function who(){const a=activeAccount();$('#who').textContent=a?.nick||'—';$('#mode').textContent=a?.mode==='ms'?'Microsoft':a?t('offline'):t('account')}
-function bindAvatar(img){
-  img.classList.remove('avatar-fallback');
-  img.onerror=()=>{img.onerror=null;img.classList.add('avatar-fallback')};
-  img.src='assets/player-avatar.png';
-}
-function refreshAvatars(){
-  const active=activeAccount();
-  bindAvatar($('#headAvatar'));
-  $$('#accountsList .account-avatar').forEach(img=>bindAvatar(img));
-}
-function drawAccounts(){
-  const accounts=S.accounts||[];
-  $('#accountSelect').innerHTML=accounts.map(a=>`<option value="${esc(a.id)}">${esc(a.nick)} · ${a.mode==='ms'?'Microsoft':t('offline')}</option>`).join('');
-  $('#accountSelect').value=S.activeAccountId||'';
-  $('#accountsList').innerHTML=accounts.map(a=>`<div class="account-item"><img class="avatar account-avatar" data-nick="${esc(a.nick)}" alt=""><div class="account-label"><b>${esc(a.nick)}</b><small>${a.mode==='ms'?'Microsoft':t('offline')}${a.id===S.activeAccountId?' · '+t('activeAccount'):''}</small></div>
-    ${a.id===S.activeAccountId?'<span class="ok">✓</span>':`<button class="btn" data-account-select="${esc(a.id)}">${t('selectAccount')}</button>`}
-    ${accounts.length>1?`<button class="btn remove-account" data-account-remove="${esc(a.id)}">✕</button>`:''}</div>`).join('')||`<div class="hint">${t('none')}</div>`;
-  who();refreshAvatars();
-}
-function drawBar(){
-  $('#cur').innerHTML=S.installs.map(i=>`<option value="${esc(i.id)}">${esc(i.name)} (${esc(label(i))})</option>`).join('');
-  $('#cur').value=S.sel;
-  const i=cur();$('#sub').textContent=have.has(i.version)?label(i):label(i)+' · '+t('willDl');
-  $('#go b').textContent=busy==='play'?t('starting'):t('playBtn');
-  $('#go').disabled=!!busy;
-}
-async function pick(id){S=await api.call('select',{installs:S.installs,sel:id});found=[];drawBar();drawInst();if($('#v-mods').classList.contains('on')){renderRes();search()}}
-$('#cur').onchange=e=>pick(e.target.value);
-$('#accountSelect').onchange=async e=>{
-  try{S=await api.call('switchAccount',e.target.value);drawAccounts();toast(t('accountSwitched')+S.nick)}
-  catch(err){toast(err.message,1)}
-};
-$('#accountsList').onclick=async e=>{
-  const select=e.target.closest('[data-account-select]'),remove=e.target.closest('[data-account-remove]');
-  try{
-    if(select){S=await api.call('switchAccount',select.dataset.accountSelect);drawAccounts();toast(t('accountSwitched')+S.nick)}
-    if(remove){S=await api.call('removeAccount',remove.dataset.accountRemove);drawAccounts();toast(t('accountRemoved'))}
-  }catch(err){toast(err.message,1)}
-};
-async function addOfflineAccount(nick, firstRun=false){
-  try{
-    S=await api.call('createOfflineAccount',nick);$('#nick').value='';drawAccounts();
-    if(firstRun)$('#welcomeDlg').close();
-    toast(t('accountAdded')+S.nick);
-    return true;
-  }catch(err){
-    if(firstRun)$('#welcomeError').textContent=t('welcomeError')+err.message;
-    else toast(err.message,1);
-    return false;
+const I18N = {
+  ru: {
+    settings:'Настройки', play:'Играть', inst:'Установки', mods:'Моды и ресурспаки', installation:'Установка',
+    playBtn:'ИГРАТЬ', starting:'ЗАПУСК…', ready:'Готов к запуску', willDl:'будет скачана', offline:'Офлайн',
+    newInst:'Новая установка', dled:'скачана', notDled:'не скачана', download:'Скачать', unlist:'Убрать из списка',
+    name:'Название', version:'Версия', snaps:'Снапшоты', oldV:'Старые версии', loader:'Загрузчик', vanilla:'Без модов',
+    cancel:'Отмена', create:'Создать', untitled:'Без названия', modsT:'Моды', packsT:'Ресурспаки', modpacksT:'Модпаки',
+    shadersT:'Шейдеры', find:'Найти', modPh:'Название мода, например Sodium', packPh:'Название ресурспака',
+    shaderPh:'Название шейдера', modpackPh:'Название модпака', install:'Установить', installPackAction:'Установить',
+    dling:'Скачиваем…', installed:'Установлено', installedH:'Установлено', none:'Пока пусто', openFolder:'Открыть папку игры',
+    searching:'Ищем…', notFound:'Ничего не найдено для этой версии. Попробуй другой запрос.', dlsN:'скачиваний',
+    mln:'млн', thou:'тыс.', packHint:'Включи в игре: Настройки → Ресурспаки', shadersHint:'Включи в настройках шейдеров',
+    account:'Аккаунт', msHint:'Лицензионный вход', offNick:'Офлайн-ник', offHint:'Одиночная игра и локальные серверы',
+    ram:'Память, ГБ', language:'Язык (лаунчер и игра)', langHint:'Применяется при следующем запуске',
+    closeOn:'Закрывать лаунчер при запуске игры', closeHint:'Освобождает ОЗУ', save:'Сохранить', saved:'Сохранено',
+    dlDone:'Версия {v} скачана', dlFail:'Не удалось скачать: ', dlProg:'Скачивание {id}: {p}%',
+    javaProg:'Скачивание Java: {p}%', closed:'Игра закрыта', crashed:'Игра завершилась с ошибкой',
+    loggedIn:'Вход выполнен: ', loginFail:'Вход не выполнен: ', javaPreset:'Профиль Java (JVM)', javaArgs:'Аргументы JVM',
+    javaHint:'Применяются при следующем запуске', noArgs:'нет дополнительных аргументов', pDefault:'По умолчанию',
+    pOpt:'Оптимизация', pMods:'Сборки с модами', pLow:'Слабый ПК', pCustom:'Свои аргументы',
+    d_default:'Без дополнительных аргументов.', d_optimize:'Настройка G1GC.', d_mods:'Для сборок с модами.',
+    d_lowend:'Для слабых ПК.', d_custom:'Свои аргументы через пробел.', accountManager:'Аккаунты',
+    addMicrosoft:'Добавить Microsoft аккаунт', addOffline:'Добавить офлайн', activeAccount:'Выбран',
+    selectAccount:'Выбрать', removeAccount:'Удалить', accountRemoved:'Аккаунт удалён',
+    elyTitle:'Аккаунт Ely.by', elyUserPh:'Ник или e-mail', elyPassPh:'Пароль', elyTotpPh:'Код 2FA',
+    addEly:'Войти через Ely.by', elyHint:'Скины и серверы Ely.by. Пароль не сохраняется.',
+    elyNeedTotp:'Введи код из приложения-аутентификатора и нажми «Войти» ещё раз.',
+    accountAdded:'Аккаунт добавлен: ', accountSwitched:'Аккаунт выбран: ', importPack:'Импортировать модпак',
+    packImportHint:'Modrinth .mrpack или CurseForge .zip.', modpackInstallTitle:'Установка модпака',
+    packInstalling:'Установка модпака…', packDone:'Модпак установлен: ', packListHint:'Список во вкладке «Установки».',
+    optifineLoader:'OptiFine (автоустановка)', reloadVersions:'Обновить', versionsLoading:'Загружаем версии…',
+    versionsLoaded:'Доступно версий: {count}', versionsCache:'Сохранённый список версий.', versionsFailed:'Ошибка загрузки версий.',
+    updates:'Обновления лаунчера', checkUpdates:'Проверить обновления', downloadUpdate:'Скачать обновление',
+    installUpdate:'Установить и перезапустить', updIdle:'Нажми «Проверить обновления», чтобы узнать о новой версии.'
   }
-}
-async function addMicrosoftAccount(firstRun=false){
-  try{
-    S=await api.call('login');drawAccounts();
-    if(firstRun)$('#welcomeDlg').close();
-    toast(t('loggedIn')+S.nick);return true;
-  }catch(err){
-    if(firstRun)$('#welcomeError').textContent=t('loginFail')+err.message;
-    else toast(t('loginFail')+err.message,1);
-    return false;
-  }
-}
-$('#ms').onclick=()=>addMicrosoftAccount(false);
-$('#off').onclick=()=>addOfflineAccount($('#nick').value.trim(),false);
-$('#welcomeMs').onclick=()=>addMicrosoftAccount(true);
-$('#welcomeOff').onclick=()=>addOfflineAccount($('#welcomeNick').value.trim(),true);
-$('#welcomeDlg').addEventListener('cancel',e=>e.preventDefault());
-
-/* скачивание и запуск */
-async function download(i){
-  if(busy)return;busy=i.version;dlp[i.version]=0;drawBar();drawInst();
-  try{await api.call('download',{id:i.version,loader:i.loader,loaderVersion:i.loaderVersion});S=await api.call('state');have=new Set(await api.call('installed'));drawBar();drawInst();toast(t('dlDone',{v:i.version}))}
-  catch(e){toast(t('dlFail')+e.message,1);throw e}
-  finally{busy=null;delete dlp[i.version];$('#pb').style.width='0';drawBar();drawInst()}
-}
-async function play(){
-  const i=cur();
-  try{if(!have.has(i.version))await download(i)}catch{return}
-  busy='play';drawBar();
-  try{await api.call('play')}catch(e){toast(e.message,1);ended()}
-}
-const ended=()=>{busy=null;$('#pb').style.width='0';drawBar()};
-$('#go').onclick=play;
-api.on('dl',e=>{dlp[e.id]=e.done/e.total;const p=Math.round(dlp[e.id]*100);
-  if(busy===e.id||e.id==='java'){$('#pb').style.width=p+'%';$('#log').textContent=e.id==='java'?t('javaProg',{p}):t('dlProg',{id:e.id,p})}
-  const m=document.querySelector(`[data-p="${CSS.escape(e.id)}"]`);if(m)m.style.width=p+'%'});
-api.on('progress',e=>{if(e.total)$('#pb').style.width=Math.round(e.task/e.total*100)+'%'});
-api.on('log',m=>{$('#log').textContent=m.trim().split('\n').pop()});
-api.on('closed',()=>{ended();$('#log').textContent=t('closed')});
-function showCrashReport(report){
-  ended();
-  $('#log').textContent=t('crashed');
-  $('#crashMessage').textContent=report.message||t('crashed');
-  $('#crashBuildInfo').textContent=`${report.instance} · Minecraft ${report.version} · ${report.loader} · код: ${report.code??'—'}`;
-  $('#crashMods').innerHTML=report.suggestions?.length?report.suggestions.map(m=>`<div class="crash-mod"><div><b>${esc(m.displayName||t('repairUnresolved'))}</b><small>ID: ${esc(m.id)} · ${esc(m.source||'')}${m.reason?' · '+esc(m.reason):''}</small>${m.candidates?.length?`<small>${t('repairPossible')}: ${m.candidates.map(c=>esc(c.title)+' ('+esc(c.src)+')').join(', ')}</small>`:''}</div><span class="ok">${m.source?'✓':'?'}</span></div>`).join(''):`<div class="hint">${t('noMissingMods')}</div>`;
-  $('#crashLog').textContent=report.logTail||'Лог пуст или не найден.';
-  $('#repairResult').textContent='';
-  $('#crashFix').disabled=!report.suggestions?.some(m=>m.source&&m.sourceId);
-  $('#crashFix').textContent=t('repairBuild');
-  if(!$('#crashDlg').open)$('#crashDlg').showModal();
-}
-api.on('crashReport',showCrashReport);
-api.on('repairProgress',m=>{$('#repairResult').textContent=m});
-$('#crashClose').onclick=async()=>{await api.call('clearCrash');$('#crashDlg').close()};
-$('#crashFix').onclick=async()=>{
-  const b=$('#crashFix');b.disabled=true;$('#repairResult').textContent=t('repairWorking');
-  try{
-    const result=await api.call('repair');
-    const ok=result.installed.map(x=>x.title||x.id).join(', ');
-    const bad=result.failed.map(x=>(x.title||x.id)+': '+x.error).join(' | ');
-    $('#repairResult').textContent=(ok?t('repairDone')+ok+'. ':'')+(bad?t('repairSome')+bad:t('repairRestart'));
-    b.textContent=result.allOk?'✓ '+t('repairDone'):t('repairBuild');
-    have=new Set(await api.call('installed'));listMods();
-  }catch(err){$('#repairResult').textContent=err.message;b.disabled=false}
+};
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const LD = { vanilla:'Vanilla', fabric:'Fabric', quilt:'Quilt', forge:'Forge', neoforge:'NeoForge', optifine:'OptiFine' };
+let S, V = [], have = new Set(), src = 'modrinth', kind = 'mod', found = [], busy = null, dlp = {}, searching = false, JP = {};
+const t = (k, v = {}) => { let s = (I18N[S?.lang] || I18N.ru)[k] ?? I18N.ru[k] ?? k; for (const x in v) s = s.replace('{' + x + '}', v[x]); return s; };
+const toast = (m, e) => {
+  const el = $('#toast');
+  el.textContent = String(m).replace(/Error invoking remote method '[^']+': (Error: )?/g, '');
+  el.className = 'toast show' + (e ? ' err' : '');
+  clearTimeout(el._h);
+  el._h = setTimeout(() => { el.className = 'toast'; el.style.display = 'none'; }, 4500);
 };
 
-/* установки */
-function drawInst(){
-  $('#instList').innerHTML=S.installs.map(i=>{
-    const ok=have.has(i.version),d=busy===i.version;
-    return `<div class="row ${i.id===S.sel?'cur':''}"><span class="cube"></span>
-      <div><b>${esc(i.name)}</b><small>${esc(label(i))} · ${ok?`<span class="ok">${t('dled')}</span>`:t('notDled')}</small></div>
-      <div class="act">${d?`<div class="mini"><div class="pbar"><i data-p="${esc(i.version)}" style="width:${Math.round((dlp[i.version]||0)*100)}%"></i></div></div>`
-        :`${ok?'':`<button class="btn" data-a="dl" data-id="${esc(i.id)}">${t('download')}</button>`}
+function showCrashReport(report) {
+  if (typeof ended === 'function') ended();
+  $('#log').textContent = t('crashed');
+  $('#crashMessage').textContent = report.message || t('crashed');
+  $('#crashBuildInfo').textContent = `${report.instance} · Minecraft ${report.version} · ${report.loader} · код: ${report.code ?? '—'}`;
+  $('#crashMods').innerHTML = report.suggestions?.length
+    ? report.suggestions.map(m => `<div class="crash-mod"><div><b>${esc(m.displayName || 'ID не подтверждён')}</b><small>ID: ${esc(m.id)} · ${esc(m.source || '')}${m.reason ? ' · ' + esc(m.reason) : ''}</small></div><span class="ok">${m.source ? '✓' : '?'}</span></div>`).join('')
+    : `<div class="hint">В логе не удалось определить конкретные недостающие моды.</div>`;
+  $('#crashLog').textContent = report.logTail || 'Лог пуст.';
+  $('#repairResult').textContent = '';
+  $('#crashFix').disabled = !report.suggestions?.some(m => m.source && m.sourceId);
+  const dlg = $('#crashDlg');
+  if (dlg.open) dlg.close();
+  dlg.showModal();
+}
+
+function staggerList(selector, step = 35, max = 12) {
+  $$(selector).forEach((el, idx) => {
+    el.style.setProperty('--i', Math.min(idx, max));
+    el.style.animation = 'none';
+    void el.offsetWidth; // перезапуск анимации
+    el.style.animation = '';
+  });
+}
+
+api.on('crashReport', showCrashReport);
+api.on('repairProgress', m => { $('#repairResult').textContent = m; });
+$('#crashClose').onclick = async () => { await api.call('clearCrash'); $('#crashDlg').close(); };
+$('#crashFix').onclick = async () => {
+  const b = $('#crashFix'); b.disabled = true; $('#repairResult').textContent = 'Проверяем и устанавливаем недостающие моды…';
+  try {
+    const r = await api.call('repair');
+    const ok = r.installed.map(x => x.title || x.id).join(', ');
+    const bad = r.failed.map(x => (x.title || x.id) + ': ' + x.error).join(' | ');
+    $('#repairResult').textContent = (ok ? 'Установлено: ' + ok + '. ' : '') + (bad ? 'Ошибки: ' + bad : 'Запусти сборку ещё раз.');
+    b.disabled = r.allOk;
+    listMods();
+  } catch (err) {
+    $('#repairResult').textContent = err.message;
+    b.disabled = false;
+  }
+};
+const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + ' ' + t('mln') : n >= 1e3 ? Math.round(n / 1e3) + ' ' + t('thou') : n;
+const cur = () => S.installs.find(i => i.id === S.sel) || S.installs[0];
+const label = i => `${LD[i.loader] || i.loader} ${i.version}${i.loaderVersion ? ' · ' + i.loaderVersion : ''}`;
+
+function ctx() {
+  const inst = cur();
+  $('#ctx').textContent = inst ? `${inst.name} (${label(inst)})` : '—';
+}
+
+$$('.wb').forEach(b => b.onclick = () => api.call('win', b.dataset.w));
+
+function applyLang() {
+  document.documentElement.lang = S.lang || 'ru';
+  $$('[data-i]').forEach(e => e.textContent = t(e.dataset.i));
+  $('#elyUser').placeholder = t('elyUserPh'); $('#elyPass').placeholder = t('elyPassPh'); $('#elyTotp').placeholder = t('elyTotpPh');
+  $('#kt').textContent = t(({ mod:'modsT', resourcepack:'packsT', modpack:'modpacksT', shader:'shadersT' })[kind] || 'modsT');
+  $('#q').placeholder = t(kind === 'mod' ? 'modPh' : kind === 'resourcepack' ? 'packPh' : kind === 'shader' ? 'shaderPh' : 'modpackPh');
+  who(); drawAccounts(); drawBar(); drawInst(); ctx(); renderRes(); listMods(); jpUpdate();
+}
+$('#lang').onchange = async e => { S = await api.call('set', { lang: e.target.value }); applyLang(); $('#log').textContent = t('ready'); };
+$('#closeOn').onchange = async e => { S = await api.call('set', { closeOnLaunch: e.target.checked }); };
+
+function jpUpdate() {
+  const p = $('#jp').value, c = p === 'custom';
+  $('#jpd').textContent = t('d_' + p); $('#ja').readOnly = !c;
+  $('#ja').value = c ? (S.javaArgs || '') : (JP[p] || ''); $('#ja').placeholder = t('noArgs');
+}
+$('#jp').onchange = async () => { S = await api.call('set', { javaPreset: $('#jp').value }); jpUpdate(); };
+$('#ja').onchange = async () => { if (!$('#ja').readOnly) S = await api.call('set', { javaArgs: $('#ja').value.trim() }); };
+
+function show(v) {
+  $$('.tab').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $('#edJava').classList.toggle('on', v !== 'set'); $('#edSet').classList.toggle('on', v === 'set');
+  $$('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
+  if (v === 'inst') drawInst();
+  if (v === 'mods') { applyKindView(); search(); }
+  if (v === 'set') { refreshUpdateState(); staggerList('#v-set .form > *'); }
+}
+$$('.tab').forEach(b => b.onclick = () => show(b.dataset.v));
+$('#edJava').onclick = () => show('play'); $('#edSet').onclick = () => show('set');
+
+function activeAccount() { return (S.accounts || []).find(a => a.id === S.activeAccountId) || null; }
+const modeName = mode => mode === 'ms' ? 'Microsoft' : mode === 'ely' ? 'Ely.by' : t('offline');
+function who() { const a = activeAccount(); $('#who').textContent = a?.nick || '—'; $('#mode').textContent = a ? modeName(a.mode) : t('account'); }
+function drawAccounts() {
+  const accounts = S.accounts || [];
+  $('#headAvatar').src = 'assets/player-avatar.png';
+  $('#accountSelect').innerHTML = accounts.map(a => `<option value="${esc(a.id)}">${esc(a.nick)} · ${modeName(a.mode)}</option>`).join('');
+  $('#accountSelect').value = S.activeAccountId || '';
+  $('#accountsList').innerHTML = accounts.map(a => `<div class="account-item"><img class="avatar account-avatar" src="assets/player-avatar.png" alt=""><div class="account-label"><b>${esc(a.nick)}</b><small>${modeName(a.mode)}${a.id === S.activeAccountId ? ' · ' + t('activeAccount') : ''}</small></div>
+    ${a.id === S.activeAccountId ? '<span class="ok">✓</span>' : `<button class="btn" data-account-select="${esc(a.id)}">${t('selectAccount')}</button>`}
+    ${accounts.length > 1 ? `<button class="btn" data-account-remove="${esc(a.id)}">✕</button>` : ''}</div>`).join('') || `<div class="hint">${t('none')}</div>`;
+  who();
+}
+function drawBar() {
+  $('#cur').innerHTML = S.installs.map(i => `<option value="${esc(i.id)}">${esc(i.name)} (${esc(label(i))})</option>`).join('');
+  $('#cur').value = S.sel;
+  const i = cur(); $('#sub').textContent = have.has(i.version) ? label(i) : label(i) + ' · ' + t('willDl');
+  $('#go b').textContent = busy === 'play' ? t('starting') : t('playBtn');
+  $('#go').disabled = !!busy;
+}
+async function pick(id) {
+  S = await api.call('select', { installs: S.installs, sel: id });
+  found = []; drawBar(); drawInst(); ctx();
+  if ($('#v-mods').classList.contains('on')) { renderRes(); listMods(); search(); }
+}
+$('#cur').onchange = e => pick(e.target.value);
+$('#accountSelect').onchange = async e => { S = await api.call('switchAccount', e.target.value); drawAccounts(); };
+$('#accountsList').onclick = async e => {
+  const sel = e.target.closest('[data-account-select]'), rem = e.target.closest('[data-account-remove]');
+  if (sel) { S = await api.call('switchAccount', sel.dataset.accountSelect); drawAccounts(); }
+  if (rem) { S = await api.call('removeAccount', rem.dataset.accountRemove); drawAccounts(); }
+};
+$('#ms').onclick = async () => { try { S = await api.call('login'); drawAccounts(); toast(t('loggedIn') + S.nick); } catch (e) { toast(t('loginFail') + e.message, 1); } };
+function resetElyTotp() { $('#elyTotp').value = ''; $('#elyTotp').hidden = true; }
+async function elyLogin() {
+  const b = $('#elyAdd'); if (b.disabled) return;
+  b.disabled = true;
+  try {
+    const r = await api.call('elyLogin', { username: $('#elyUser').value, password: $('#elyPass').value, totp: $('#elyTotp').value });
+    if (r.needTotp) { $('#elyTotp').hidden = false; $('#elyTotp').focus(); toast(t('elyNeedTotp')); return; }
+    if (r.error) { toast(t('loginFail') + r.error, 1); return; }
+    S = r.config; $('#elyUser').value = ''; $('#elyPass').value = ''; resetElyTotp();
+    drawAccounts(); toast(t('loggedIn') + S.nick);
+  } catch (e) { toast(t('loginFail') + e.message, 1); }
+  finally { b.disabled = false; }
+}
+$('#elyAdd').onclick = elyLogin;
+$('#elyUser').oninput = resetElyTotp;
+['#elyUser', '#elyPass', '#elyTotp'].forEach(id => $(id).onkeydown = e => { if (e.key === 'Enter') elyLogin(); });
+$('#off').onclick = async () => {
+  const nick = $('#nick').value.trim();
+  try { S = await api.call('createOfflineAccount', nick); $('#nick').value = ''; drawAccounts(); toast(t('accountAdded') + S.nick); } catch (e) { toast(e.message, 1); }
+};
+
+/* Обновления */
+function renderUpdateState(st) {
+  if (!st) return;
+  $('#updStatus').textContent = st.message || t('updIdle');
+  $('#updBar').style.width = (st.percent || 0) + '%';
+  $('#updDownload').hidden = st.state !== 'available';
+  $('#updInstall').hidden = st.state !== 'downloaded';
+  $('#updCheck').disabled = st.state === 'checking' || st.state === 'downloading';
+}
+async function refreshUpdateState() { renderUpdateState(await api.call('updateState')); }
+$('#updCheck').onclick = async () => { try { renderUpdateState(await api.call('updateCheck')); } catch (e) { toast(e.message, 1); } };
+$('#updDownload').onclick = async () => { try { renderUpdateState(await api.call('updateDownload')); } catch (e) { toast(e.message, 1); } };
+$('#updInstall').onclick = async () => { try { await api.call('updateInstall'); } catch (e) { toast(e.message, 1); } };
+api.on('updateStatus', renderUpdateState);
+
+/* Запуск */
+async function download(i) {
+  if (busy) return; busy = i.version; dlp[i.version] = 0; drawBar(); drawInst();
+  try {
+    await api.call('download', { id: i.version, loader: i.loader, loaderVersion: i.loaderVersion });
+    S = await api.call('state'); have = new Set(await api.call('installed'));
+    const crash = await api.call('lastCrash');
+    if (crash) showCrashReport(crash);
+    drawBar(); drawInst(); toast(t('dlDone', { v: i.version }));
+  } catch (e) { toast(t('dlFail') + e.message, 1); throw e; }
+  finally { busy = null; delete dlp[i.version]; $('#pb').style.width = '0'; drawBar(); drawInst(); }
+}
+async function play() {
+  const i = cur();
+  try { if (!have.has(i.version)) await download(i); } catch { return; }
+  busy = 'play'; drawBar();
+  try { await api.call('play'); } catch (e) { toast(e.message, 1); ended(); }
+}
+const ended = () => { busy = null; $('#pb').style.width = '0'; drawBar(); };
+$('#go').onclick = play;
+api.on('dl', e => {
+  dlp[e.id] = e.done / e.total; const p = Math.round(dlp[e.id] * 100);
+  if (busy === e.id || e.id === 'java') { $('#pb').style.width = p + '%'; $('#log').textContent = e.id === 'java' ? t('javaProg', { p }) : t('dlProg', { id: e.id, p }); }
+});
+api.on('progress', e => { if (e.total) $('#pb').style.width = Math.round(e.task / e.total * 100) + '%'; });
+api.on('log', m => { $('#log').textContent = String(m).trim().split('\n').pop(); });
+api.on('closed', () => { ended(); $('#log').textContent = t('closed'); });
+
+/* Установки */
+function drawInst() {
+  $('#instList').innerHTML = S.installs.map(i => {
+    const ok = have.has(i.version), d = busy === i.version;
+    return `<div class="row ${i.id === S.sel ? 'cur' : ''}"><span class="cube"></span>
+      <div><b>${esc(i.name)}</b><small>${esc(label(i))} · ${ok ? `<span class="ok">${t('dled')}</span>` : t('notDled')}</small></div>
+      <div class="act">${d ? `<div class="mini"><div class="pbar"><i data-p="${esc(i.version)}" style="width:${Math.round((dlp[i.version] || 0) * 100)}%"></i></div></div>`
+        : `${ok ? '' : `<button class="btn" data-a="dl" data-id="${esc(i.id)}">${t('download')}</button>`}
           <button class="btn g" data-a="play" data-id="${esc(i.id)}">${t('play')}</button>
-          ${S.installs.length>1?`<button class="btn" data-a="del" data-id="${esc(i.id)}" title="${esc(t('unlist'))}">✕</button>`:''}`}</div></div>`}).join('');
+          ${S.installs.length > 1 ? `<button class="btn" data-a="del" data-id="${esc(i.id)}">✕</button>` : ''}`}</div></div>`;
+  }).join('');
+  staggerList('#instList > .row');
 }
-$('#instList').onclick=async e=>{
-  const b=e.target.closest('button[data-a]');if(!b)return;
-  const id=b.dataset.id;await pick(id);
-  if(b.dataset.a==='dl')download(cur()).catch(()=>{});
-  if(b.dataset.a==='play'){show('play');play()}
-  if(b.dataset.a==='del'){const l=S.installs.filter(x=>x.id!==id);S=await api.call('select',{installs:l,sel:l[0].id});drawBar();drawInst()}
+$('#instList').onclick = async e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const id = b.dataset.id; await pick(id);
+  if (b.dataset.a === 'dl') download(cur()).catch(() => {});
+  if (b.dataset.a === 'play') { show('play'); play(); }
+  if (b.dataset.a === 'del') { const l = S.installs.filter(x => x.id !== id); S = await api.call('select', { installs: l, sel: l[0].id }); drawBar(); drawInst(); ctx(); }
 };
-function fillVers(){
-  const selected=$('#nVer').value;
-  const types=new Set(['release']);
-  if($('#fSnap').checked)types.add('snapshot');
-  if($('#fOld').checked){types.add('old_beta');types.add('old_alpha')}
-  const list=V.filter(v=>types.has(v.type));
-  $('#nVer').innerHTML=list.map(v=>`<option value="${esc(v.id)}">${esc(v.id)}</option>`).join('');
-  if(selected && list.some(v=>v.id===selected))$('#nVer').value=selected;
-  $('#nVer').disabled=!list.length;
-  $('#nCreate').disabled=!list.length;
-  if(!V.length)$('#nVerStatus').textContent=t('versionsFailed');
-  else $('#nVerStatus').textContent=versionsFromCache?t('versionsCache'):t('versionsLoaded',{count:list.length});
+function fillVers() {
+  const types = new Set(['release']);
+  if ($('#fSnap').checked) types.add('snapshot');
+  if ($('#fOld').checked) { types.add('old_beta'); types.add('old_alpha'); }
+  const list = V.filter(v => types.has(v.type));
+  $('#nVer').innerHTML = list.map(v => `<option value="${esc(v.id)}">${esc(v.id)}</option>`).join('');
+  $('#nVerStatus').textContent = V.length ? t('versionsLoaded', { count: list.length }) : t('versionsFailed');
 }
-let versionsFromCache=false, versionsLoading=false;
-async function loadVersions(force=false){
-  if(versionsLoading)return;
-  versionsLoading=true;
-  $('#nVerStatus').textContent=t('versionsLoading');
-  $('#reloadVers').disabled=true;
-  try{
-    const result=await api.call('versions');
-    V=Array.isArray(result)?result:(Array.isArray(result?.versions)?result.versions:[]);
-    versionsFromCache=!!result?.fromCache;
-    if(!V.length)throw new Error('Empty version manifest');
-    fillVers();
-  }catch(err){
-    V=[];fillVers();
-    if(force)toast(t('versionsFailed'),1);
-  }finally{
-    versionsLoading=false;$('#reloadVers').disabled=false;
-  }
+async function loadVersions() {
+  $('#nVerStatus').textContent = t('versionsLoading');
+  try { const res = await api.call('versions'); V = res.versions || []; fillVers(); } catch { V = []; fillVers(); }
 }
-$('#fSnap').onchange=$('#fOld').onchange=fillVers;
-$('#reloadVers').onclick=()=>loadVersions(true);
-$('#newInst').onclick=async()=>{
-  $('#nName').value='';
-  $('#optifineLoaderHint').hidden=$('#nLdr').value!=='optifine';
-  $('#dlg').showModal();
-  if(!V.length)await loadVersions(false);else fillVers();
-};
-$('#nLdr').onchange=()=>$('#optifineLoaderHint').hidden=$('#nLdr').value!=='optifine';
-$('#nCancel').onclick=()=>$('#dlg').close();
-$('#nCreate').onclick=async()=>{
-  const version=$('#nVer').value;
-  if(!version){toast(t('versionsFailed'),1);return}
-  const i={id:'i'+Date.now().toString(36),name:$('#nName').value.trim()||t('untitled'),version,loader:$('#nLdr').value,loaderVersion:null};
-  S=await api.call('select',{installs:[...S.installs,i],sel:i.id});$('#dlg').close();drawBar();drawInst();
-  if(!have.has(i.version)||i.loader!=='vanilla')download(i).catch(()=>{});
+$('#fSnap').onchange = $('#fOld').onchange = fillVers;
+$('#reloadVers').onclick = loadVersions;
+$('#newInst').onclick = async () => { $('#nName').value = ''; $('#dlg').showModal(); if (!V.length) await loadVersions(); else fillVers(); };
+$('#nCancel').onclick = () => $('#dlg').close();
+$('#nCreate').onclick = async () => {
+  const version = $('#nVer').value; if (!version) return;
+  const i = { id: 'i' + Date.now().toString(36), name: $('#nName').value.trim() || t('untitled'), version, loader: $('#nLdr').value, loaderVersion: null };
+  S = await api.call('select', { installs: [...S.installs, i], sel: i.id }); $('#dlg').close(); drawBar(); drawInst(); ctx();
+  if (!have.has(i.version) || i.loader !== 'vanilla') download(i).catch(() => {});
 };
 
-/* Каталог модов, ресурспаков, модпаков и шейдеров */
+/* Каталог */
 let pendingPack = null, catalogRequest = 0, installedListRequest = 0;
-function applyKindView(){
-  $('#kt').textContent=t(({mod:'modsT',resourcepack:'packsT',modpack:'modpacksT',shader:'shadersT'})[kind]||'modsT');
-  $('#q').placeholder=t(kind==='mod'?'modPh':kind==='resourcepack'?'packPh':kind==='shader'?'shaderPh':'modpackPh');
-  $('#packTools').hidden=kind!=='modpack';
-  $$('#kind button').forEach(b=>b.classList.toggle('on',b.dataset.k===kind));
-  ctx();listMods();
+function applyKindView() {
+  $('#kt').textContent = t(({ mod:'modsT', resourcepack:'packsT', modpack:'modpacksT', shader:'shadersT' })[kind] || 'modsT');
+  $('#q').placeholder = t(kind === 'mod' ? 'modPh' : kind === 'resourcepack' ? 'packPh' : kind === 'shader' ? 'shaderPh' : 'modpackPh');
+  $('#packTools').hidden = kind !== 'modpack';
+  $$('#kind button').forEach(b => b.classList.toggle('on', b.dataset.k === kind));
+  ctx(); listMods();
 }
-$('#kind').onclick=e=>{
-  const k=e.target.dataset.k;if(!k||k===kind)return;
-  kind=k;$('#q').value='';found=[];searching=false;renderRes();applyKindView();search();
+$('#kind').onclick = e => {
+  const k = e.target.dataset.k; if (!k || k === kind) return;
+  kind = k; $('#q').value = ''; found = []; searching = false; renderRes(); applyKindView(); search();
 };
-$('#seg').onclick=e=>{
-  const s=e.target.dataset.s;if(!s||s===src)return;
-  src=s;$$('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
-  found=[];searching=false;renderRes();search();
+$('#seg').onclick = e => {
+  const s = e.target.dataset.s; if (!s || s === src) return;
+  src = s; $$('#seg button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
+  found = []; searching = false; renderRes(); search();
 };
-$('#sbtn').onclick=()=>search();
-$('#q').onkeydown=e=>{if(e.key==='Enter')search()};
-function renderRes(){
-  if(searching){$('#res').innerHTML=`<div class="empty">${t('searching')}</div>`;return}
-  $('#res').innerHTML=found.length?found.map((m,i)=>`<div class="mod">${m.icon?`<img src="${esc(m.icon)}" alt="">`:'<div class="ph"></div>'}
-    <div><h3>${esc(m.title)}</h3><p>${esc(m.desc)}</p><div class="meta">${esc(m.author)} · ${t('dlsN')}: ${fmt(m.downloads)}</div></div>
-    <button class="btn g" data-n="${i}">${t(kind==='modpack'?'installPackAction':'install')}</button></div>`).join(''):`<div class="empty">${t('notFound')}</div>`;
+$('#sbtn').onclick = () => search();
+$('#q').onkeydown = e => { if (e.key === 'Enter') search(); };
+function renderRes() {
+  if (searching) { $('#res').innerHTML = `<div class="empty">${t('searching')}</div>`; return; }
+  $('#res').innerHTML = found.length
+    ? found.map((m, i) => `<div class="mod">${m.icon ? `<img src="${esc(m.icon)}" alt="">` : '<div class="ph"></div>'}
+        <div><h3>${esc(m.title)}</h3><p>${esc(m.desc)}</p><div class="meta">${esc(m.author)} · ${t('dlsN')}: ${fmt(m.downloads)}</div></div>
+        <button class="btn g" data-n="${i}">${t(kind === 'modpack' ? 'installPackAction' : 'install')}</button></div>`).join('')
+    : `<div class="empty">${t('notFound')}</div>`;
+  staggerList('#res > .mod');
 }
-async function search(){
-  const request=++catalogRequest, searchKind=kind, searchSource=src, query=$('#q').value.trim(), selectedInstall=S?.sel;
-  searching=true;found=[];renderRes();
-  try{
-    const results=await api.call('search',{src:searchSource,kind:searchKind,q:query});
-    if(request!==catalogRequest||searchKind!==kind||searchSource!==src||selectedInstall!==S?.sel)return;
-    found=Array.isArray(results)?results:[];
-  }catch(e){
-    if(request===catalogRequest){found=[];toast(e.message,1)}
-  }
-  if(request===catalogRequest){searching=false;renderRes()}
+async function search() {
+  const req = ++catalogRequest, k = kind, s = src, q = $('#q').value.trim(), sel = S?.sel;
+  searching = true; found = []; renderRes();
+  try {
+    const res = await api.call('search', { src: s, kind: k, q });
+    if (req !== catalogRequest || k !== kind || s !== src || sel !== S?.sel) return;
+    found = Array.isArray(res) ? res : [];
+  } catch (e) { if (req === catalogRequest) { found = []; toast(e.message, 1); } }
+  if (req === catalogRequest) { searching = false; renderRes(); }
 }
-function startPackInstall(m){
-  pendingPack=m;$('#modpackName').value=m.title;
-  if(!$('#modpackDlg').open)$('#modpackDlg').showModal();
-}
-$('#modpackCancel').onclick=()=>{pendingPack=null;$('#modpackDlg').close()};
-$('#modpackConfirm').onclick=async()=>{
-  if(!pendingPack)return;
-  const b=$('#modpackConfirm');b.disabled=true;$('#packProgress').textContent=t('packInstalling');
-  try{
-    const result=await api.call('installPack',{src:pendingPack.src,id:pendingPack.id,fileId:pendingPack.mainFileId,name:$('#modpackName').value.trim()||pendingPack.title});
-    $('#modpackDlg').close();pendingPack=null;
-    $('#packProgress').textContent=t('packDone')+result.installation.name+` · ${result.files} файлов`+(result.failed?.length?` · Ошибок: ${result.failed.length}`:'');
-    S=await api.call('state');have=new Set(await api.call('installed'));drawBar();drawInst();show('inst');
-  }catch(err){$('#packProgress').textContent=err.message}
-  finally{b.disabled=false}
+$('#modpackCancel').onclick = () => { pendingPack = null; $('#modpackDlg').close(); };
+$('#modpackConfirm').onclick = async () => {
+  if (!pendingPack) return;
+  const r = await api.call('installPack', { src: pendingPack.src, id: pendingPack.id, fileId: pendingPack.mainFileId, name: $('#modpackName').value.trim() || pendingPack.title });
+  $('#modpackDlg').close(); pendingPack = null;
+  S = await api.call('state'); have = new Set(await api.call('installed')); drawBar(); drawInst(); ctx(); show('inst');
+  toast(t('packDone') + r.installation.name);
 };
-$('#importPack').onclick=async()=>{
-  $('#packProgress').textContent=t('packInstalling');
-  try{
-    const result=await api.call('importPack');
-    if(!result)return;
-    S=await api.call('state');have=new Set(await api.call('installed'));drawBar();drawInst();
-    $('#packProgress').textContent=t('packDone')+result.installation.name+` · ${result.files} файлов`+(result.failed?.length?` · Ошибок: ${result.failed.length}`:'');
-    show('inst');
-  }catch(err){$('#packProgress').textContent=err.message;toast(err.message,1)}
+$('#importPack').onclick = async () => {
+  const r = await api.call('importPack'); if (!r) return;
+  S = await api.call('state'); have = new Set(await api.call('installed')); drawBar(); drawInst(); ctx(); show('inst');
 };
-$('#res').onclick=async e=>{
-  const b=e.target.closest('button[data-n]');if(!b)return;
-  const m=found[Number(b.dataset.n)], installKind=kind;
-  if(!m)return;
-  if(installKind==='modpack'){startPackInstall(m);return}
-  b.disabled=true;b.textContent=t('dling');
-  try{
-    const f=await api.call('install',{src:m.src,id:m.id,kind:installKind});
-    toast(t('installed')+': '+f.join(', ')+(installKind==='resourcepack'?'. '+t('packHint'):installKind==='shader'?'. '+t('shadersHint'):''));
-    b.textContent=t('installed');listMods();
-  }catch(err){toast(err.message,1);b.disabled=false;b.textContent=t('install')}
+$('#res').onclick = async e => {
+  const b = e.target.closest('button[data-n]'); if (!b) return;
+  const m = found[Number(b.dataset.n)], k = kind; if (!m) return;
+  if (k === 'modpack') { pendingPack = m; $('#modpackName').value = m.title; $('#modpackDlg').showModal(); return; }
+  b.disabled = true; b.textContent = t('dling');
+  try {
+    const f = await api.call('install', { src: m.src, id: m.id, kind: k });
+    toast(t('installed') + ': ' + f.join(', '));
+    b.textContent = t('installed'); listMods();
+  } catch (err) { toast(err.message, 1); b.disabled = false; b.textContent = t('install'); }
 };
-async function listMods(){
-  const request=++installedListRequest, selectedKind=kind;
-  try{
-    const l=await api.call('mods',selectedKind);
-    if(request!==installedListRequest||selectedKind!==kind)return;
-    if(selectedKind==='modpack'){
-      $('#modInst').innerHTML=l.length?l.map(f=>`<div class="inst"><span>${esc(f)}</span></div>`).join(''):`<div class="hint">${t('packListHint')}</div>`;
+async function listMods() {
+  const req = ++installedListRequest, k = kind;
+  try {
+    const l = await api.call('mods', k);
+    if (req !== installedListRequest || k !== kind) return;
+    if (k === 'modpack') {
+      $('#modInst').innerHTML = l.length ? l.map(f => `<div class="inst"><span>${esc(f)}</span></div>`).join('') : `<div class="hint">${t('packListHint')}</div>`;
       return;
     }
-    $('#modInst').innerHTML=l.length?l.map(f=>`<div class="inst"><span>${esc(f)}</span><button data-f="${esc(f)}">✕</button></div>`).join(''):`<div class="hint">${t('none')}</div>`;
-  }catch(err){if(request===installedListRequest)$('#modInst').innerHTML=`<div class="hint">${esc(err.message)}</div>`}
+    $('#modInst').innerHTML = l.length
+      ? l.map(f => `<div class="inst"><span>${esc(f)}</span><button data-f="${esc(f)}">✕</button></div>`).join('')
+      : `<div class="hint">${t('none')}</div>`;
+  } catch (e) { if (req === installedListRequest) $('#modInst').innerHTML = `<div class="hint">${esc(e.message)}</div>`; }
+  staggerList('#modInst > .inst');
 }
-$('#modInst').onclick=async e=>{const f=e.target.dataset.f;if(f){await api.call('remove',{kind,f});listMods()}};
-$('#open').onclick=()=>api.call('folder',kind);
-api.on('packProgress',message=>{$('#packProgress').textContent=message});
-api.on('packInstance',async()=>{
-  S=await api.call('state');have=new Set(await api.call('installed'));drawBar();drawInst();applyKindView();
-});
-api.on('repairProgress',m=>{$('#repairResult').textContent=m});
-/* настройки */
-$('#save').onclick=async()=>{S=await api.call('set',{ram:+$('#ram').value||4});toast(t('saved'))};
+$('#modInst').onclick = async e => {
+  const btn = e.target.closest('button[data-f]'); if (!btn) return;
+  await api.call('remove', { kind, f: btn.dataset.f }); listMods();
+};
+$('#open').onclick = () => api.call('folder', kind);
+$('#save').onclick = async () => { S = await api.call('set', { ram: +$('#ram').value || 4 }); toast(t('saved')); };
 
-(async()=>{
-  S=await api.call('state');
-  const bgName=/^wallpaper-[1-5]\.jpg$/.test(S.playBackground||'')?S.playBackground:'wallpaper-1.jpg';
-  $('#v-play').style.backgroundImage=`url("assets/backgrounds/${bgName}")`;
-  have=new Set(await api.call('installed'));JP=await api.call('javaPresets');
-  $('#nick').value=S.nick;$('#ram').value=S.ram;$('#lang').value=S.lang;$('#jp').value=S.javaPreset||'default';$('#closeOn').checked=S.closeOnLaunch!==false;
-  applyLang();drawAccounts();applyKindView();$('#log').textContent=t('ready');
-  if(!S.accounts?.length || !S.onboardingComplete){$('#welcomeDlg').showModal()}
-  else {const crash=await api.call('lastCrash');if(crash)showCrashReport(crash)}
-  await loadVersions(false);
+(async () => {
+  S = await api.call('state');
+  const bg = /^wallpaper-[1-5]\.jpg$/.test(S.playBackground || '') ? S.playBackground : 'wallpaper-1.jpg';
+  $('#v-play').style.backgroundImage = `url("assets/backgrounds/${bg}")`;
+  have = new Set(await api.call('installed')); JP = await api.call('javaPresets');
+  $('#nick').value = S.nick; $('#ram').value = S.ram; $('#lang').value = S.lang; $('#jp').value = S.javaPreset || 'default'; $('#closeOn').checked = S.closeOnLaunch !== false;
+  applyLang(); drawAccounts(); applyKindView(); refreshUpdateState(); $('#log').textContent = t('ready');
+  await loadVersions();
 })();
+
+
 </script>
 </body>
 </html>

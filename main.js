@@ -8,8 +8,10 @@ const { Client, Authenticator } = require('minecraft-launcher-core');
 const { Auth } = require('msmc');
 const { spawn } = require('child_process');
 const zlib = require('zlib');
+const { autoUpdater } = require('electron-updater');
 
 const UA = 'TuskloLauncher/1.0';
+const createElyBy = require('./elyby');
 const crypto = require('crypto');
 const root = path.join(app.getPath('userData'), 'game');
 const cfgFile = path.join(app.getPath('userData'), 'config.json');
@@ -64,7 +66,58 @@ function rotateBackground() {
 let win;
 const send = (ch, d) => win && !win.isDestroyed() && win.webContents.send(ch, d);
 
+/* ---------- Автообновление (только по кнопке в настройках) ---------- */
+autoUpdater.autoDownload = false;
+autoUpdater.autoInstallOnAppQuit = true;
+let updateDownloaded = false;
+let updateState = { state: 'idle', version: app.getVersion(), percent: 0, message: '' };
+
+function setUpdateState(patch) {
+  updateState = { ...updateState, ...patch };
+  send('updateStatus', updateState);
+}
+autoUpdater.on('checking-for-update', () => setUpdateState({ state: 'checking', percent: 0, message: 'Проверяем обновления...' }));
+autoUpdater.on('update-available', info => {
+  updateDownloaded = false;
+  setUpdateState({ state: 'available', version: info.version, percent: 0, message: `Доступна версия ${info.version}` });
+});
+autoUpdater.on('update-not-available', info => {
+  updateDownloaded = false;
+  setUpdateState({ state: 'up-to-date', version: info.version || app.getVersion(), percent: 100, message: 'Установлена актуальная версия.' });
+});
+autoUpdater.on('download-progress', p => {
+  setUpdateState({ state: 'downloading', percent: Math.round(p.percent || 0), message: `Скачивание: ${Math.round(p.percent || 0)}%` });
+});
+autoUpdater.on('update-downloaded', info => {
+  updateDownloaded = true;
+  setUpdateState({ state: 'downloaded', version: info.version, percent: 100, message: `Версия ${info.version} скачана и готова к установке.` });
+});
+autoUpdater.on('error', err => {
+  setUpdateState({ state: 'error', message: `Ошибка обновления: ${err?.message || err}` });
+});
+
+ipcMain.handle('updateState', () => ({ ...updateState, currentVersion: app.getVersion(), downloaded: updateDownloaded, isPackaged: app.isPackaged }));
+ipcMain.handle('updateCheck', async () => {
+  if (!app.isPackaged) {
+    setUpdateState({ state: 'dev', message: 'Проверка обновлений доступна только в собранном лаунчере.' });
+    return updateState;
+  }
+  await autoUpdater.checkForUpdates();
+  return updateState;
+});
+ipcMain.handle('updateDownload', async () => {
+  if (!app.isPackaged) throw new Error('Недоступно в dev-режиме.');
+  await autoUpdater.downloadUpdate();
+  return updateState;
+});
+ipcMain.handle('updateInstall', async () => {
+  if (!updateDownloaded) throw new Error('Обновление ещё не скачано.');
+  setImmediate(() => autoUpdater.quitAndInstall(false, true));
+  return true;
+});
+
 const nf = (u, o) => (net && net.fetch ? net.fetch(u, o) : fetch(u, o));
+const ely = createElyBy(nf, UA);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const get = async (url, headers = {}, tries = 3) => {
   for (let a = 1; ; a++) {
@@ -108,11 +161,6 @@ const modsDir = () => {
   fs.mkdirSync(d, { recursive: true });
   return d;
 };
-const packsDir = () => {
-  const d = path.join(gameDir(), 'resourcepacks');
-  fs.mkdirSync(d, { recursive: true });
-  return d;
-};
 const CF_LOADER = { forge: 1, fabric: 4, quilt: 5, neoforge: 6 };
 const CF_CLASS = { mod: 6, resourcepack: 12, shader: 6552, modpack: 4471 };
 const MR_TYPE = { mod: 'mod', resourcepack: 'resourcepack', shader: 'shader', modpack: 'modpack' };
@@ -127,8 +175,8 @@ const dirForKind = (kind, base = gameDir()) => {
 };
 
 /* ---------- Modrinth ---------- */
-async function mrSearch(q, offset, kind = 'mod') {
-  const { version, loader } = cfg.profile;
+async function mrSearch(q, offset, kind = 'mod', profile = cfg.profile) {
+  const { version, loader } = profile;
   const facets = [[`project_type:${MR_TYPE[kind] || 'mod'}`]];
   if (kind !== 'modpack') facets.push([`versions:${version}`]);
   if (kind === 'mod' && MOD_LOADERS.has(loader)) facets.push([`categories:${loader}`]);
@@ -137,10 +185,10 @@ async function mrSearch(q, offset, kind = 'mod') {
   return j.hits.map(h => ({ id: h.project_id, slug: h.slug, src: 'modrinth', title: h.title,
     desc: h.description, icon: h.icon_url, downloads: h.downloads, author: h.author }));
 }
-async function mrInstall(id, kind = 'mod', seen = new Set(), base = gameDir()) {
+async function mrInstall(id, kind = 'mod', seen = new Set(), base = gameDir(), profile = cfg.profile) {
   if (seen.has(id)) return [];
   seen.add(id);
-  const { version, loader } = cfg.profile;
+  const { version, loader } = profile;
   let qs = `game_versions=${encodeURIComponent(JSON.stringify([version]))}`;
   if (kind === 'mod' && MOD_LOADERS.has(loader)) qs += `&loaders=${encodeURIComponent(JSON.stringify([loader]))}`;
   const vs = await get(`https://api.modrinth.com/v2/project/${id}/version?${qs}`);
@@ -151,7 +199,7 @@ async function mrInstall(id, kind = 'mod', seen = new Set(), base = gameDir()) {
   let out = [f.filename];
   for (const d of kind === 'mod' ? ver.dependencies || [] : []) {
     if (d.dependency_type === 'required' && d.project_id) {
-      try { out = out.concat(await mrInstall(d.project_id, 'mod', seen, base)); }
+      try { out = out.concat(await mrInstall(d.project_id, 'mod', seen, base, profile)); }
       catch (e) { send('log', `Зависимость ${d.project_id}: ${e.message}`); }
     }
   }
@@ -163,8 +211,8 @@ const cf = async p => {
   try { return await get('https://api.curseforge.com/v1' + p, { 'x-api-key': CF_KEY }); }
   catch (e) { throw new Error('CurseForge недоступен, попробуй Modrinth. ' + e.message); }
 };
-async function cfSearch(q, offset, kind = 'mod') {
-  const { version, loader } = cfg.profile;
+async function cfSearch(q, offset, kind = 'mod', profile = cfg.profile) {
+  const { version, loader } = profile;
   let p = `/mods/search?gameId=432&classId=${CF_CLASS[kind] || CF_CLASS.mod}&pageSize=20&index=${offset}&sortField=${q ? 1 : 2}&sortOrder=desc`;
   if (kind !== 'modpack') p += `&gameVersion=${encodeURIComponent(version)}`;
   if (q) p += `&searchFilter=${encodeURIComponent(q)}`;
@@ -174,8 +222,8 @@ async function cfSearch(q, offset, kind = 'mod') {
     desc: m.summary, icon: m.logo && m.logo.thumbnailUrl, downloads: m.downloadCount, mainFileId: m.mainFileId || null,
     author: (m.authors && m.authors[0] && m.authors[0].name) || '' }));
 }
-async function cfInstall(id, kind = 'mod', base = gameDir()) {
-  const { version, loader } = cfg.profile;
+async function cfInstall(id, kind = 'mod', base = gameDir(), profile = cfg.profile) {
+  const { version, loader } = profile;
   let p = `/mods/${id}/files?gameVersion=${encodeURIComponent(version)}&pageSize=1`;
   if (kind === 'mod' && CF_LOADER[loader]) p += `&modLoaderType=${CF_LOADER[loader]}`;
   const j = await cf(p), f = j.data[0];
@@ -393,7 +441,6 @@ function parseOptiFineReleases(html) {
     const forgeMatch = text.match(/\bForge\s*(?:version\s*)?(N\/A|#?[0-9][A-Za-z0-9._-]*)/i);
     const neoMatch = text.match(/\bNeoForge\s*#?\s*(N\/A|[0-9][A-Za-z0-9._-]*)/i);
     const rawForgeVersion = forgeMatch && !/^N\/A$/i.test(forgeMatch[1]) ? forgeMatch[1].replace(/^#/, '') : null;
-    // Values such as Forge #2847 are build identifiers, not installable Forge Maven versions.
     const forgeVersion = rawForgeVersion && rawForgeVersion.includes('.') ? rawForgeVersion : null;
     const neoForgeVersion = neoMatch && !/^N\/A$/i.test(neoMatch[1]) ? neoMatch[1].replace(/^#/, '') : null;
     const old = releases.get(filename);
@@ -404,58 +451,28 @@ function parseOptiFineReleases(html) {
   }
   return [...releases.values()];
 }
-
-/** Fetch the official OptiFine release list and select a build for this Minecraft version.
- * Prefer stable builds, and never guess a Forge/NeoForge version when the official page
- * does not publish one.
- */
 async function getOptiFineBuild(mcVersion) {
-  if (!/^\d+\.\d+(?:\.\d+)?$/.test(String(mcVersion || ''))) {
-    throw new Error(`Некорректная версия Minecraft для OptiFine: ${mcVersion}`);
-  }
-
-  const urls = [
-    'https://optifine.net/downloads?lang=en',
-    'https://www.optifine.net/downloads?lang=en',
-  ];
+  if (!/^\d+\.\d+(?:\.\d+)?$/.test(String(mcVersion || ''))) throw new Error(`Некорректная версия Minecraft для OptiFine: ${mcVersion}`);
+  const urls = ['https://optifine.net/downloads?lang=en', 'https://www.optifine.net/downloads?lang=en'];
   const errors = [];
-
   for (const url of urls) {
     try {
-      const response = await nf(url, {
-        headers: {
-          'User-Agent': UA,
-          'Accept': 'text/html,application/xhtml+xml',
-        },
-      });
+      const response = await nf(url, { headers: { 'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml' } });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      if (response.url && !isOfficialOptiFineUrl(response.url)) {
-        throw new Error('Список версий перенаправлен на посторонний домен.');
-      }
+      if (response.url && !isOfficialOptiFineUrl(response.url)) throw new Error('Список версий перенаправлен на посторонний домен.');
       const html = await response.text();
-      if (!html || html.length < 500 || !/<html[\s>]/i.test(html)) {
-        throw new Error('Официальный сайт вернул пустую или некорректную HTML-страницу.');
-      }
-
+      if (!html || html.length < 500 || !/<html[\s>]/i.test(html)) throw new Error('Официальный сайт вернул пустую или некорректную HTML-страницу.');
       const all = parseOptiFineReleases(html);
       const forMinecraft = all.filter(build => build.mcVersion === mcVersion);
       const compatible = forMinecraft.filter(build => build.forgeVersion || build.neoForgeVersion);
       if (!compatible.length) {
-        if (forMinecraft.length) {
-          throw new Error(`OptiFine есть для Minecraft ${mcVersion}, но официальный список не указывает совместимую версию Forge/NeoForge. Tusklo не будет подбирать её наугад.`);
-        }
+        if (forMinecraft.length) throw new Error(`OptiFine есть для Minecraft ${mcVersion}, но официальный список не указывает совместимую версию Forge/NeoForge.`);
         throw new Error(`На официальной странице OptiFine не найдена сборка для Minecraft ${mcVersion}.`);
       }
-
-      // The official page orders recent releases first. Prefer stable; use preview only
-      // when no compatible stable build exists.
       const build = compatible.find(item => !item.preview) || compatible[0];
       return { ...build };
-    } catch (error) {
-      errors.push(`${new URL(url).hostname}: ${error.message}`);
-    }
+    } catch (error) { errors.push(`${new URL(url).hostname}: ${error.message}`); }
   }
-
   throw new Error('Не удалось получить совместимую сборку OptiFine. ' + errors.join(' | '));
 }
 function optiFineMarkerPath(base = gameDir()) { return path.join(base, '.tusklo-optifine.json'); }
@@ -479,107 +496,53 @@ function isOfficialOptiFineUrl(value) {
   } catch { return false; }
 }
 async function fetchOptiFineJar(filename) {
-  if (!/^(?:preview_)?OptiFine_[A-Za-z0-9._-]+\.jar$/i.test(filename))
-    throw new Error('Некорректное имя файла OptiFine.');
-
+  if (!/^(?:preview_)?OptiFine_[A-Za-z0-9._-]+\.jar$/i.test(filename)) throw new Error('Некорректное имя файла OptiFine.');
   const startUrl = `https://optifine.net/adloadx?f=${encodeURIComponent(filename)}`;
   const tempDir = path.join(app.getPath('userData'), 'download-cache', 'optifine');
   const tempFile = path.join(tempDir, `${crypto.randomBytes(8).toString('hex')}-${filename}`);
   fs.mkdirSync(tempDir, { recursive: true });
-
   return new Promise((resolve, reject) => {
-    let downloadWindow = null;
-    let settled = false;
-    let downloadStarted = false;
-    let pollTimer = null;
-    let revealTimer = null;
-    let timeoutTimer = null;
-    let downloadSession = null;
-
+    let downloadWindow = null, settled = false, downloadStarted = false, pollTimer = null, revealTimer = null, timeoutTimer = null, downloadSession = null;
     const cleanup = () => {
-      clearInterval(pollTimer);
-      clearTimeout(revealTimer);
-      clearTimeout(timeoutTimer);
+      clearInterval(pollTimer); clearTimeout(revealTimer); clearTimeout(timeoutTimer);
       if (downloadSession && onWillDownload) downloadSession.removeListener('will-download', onWillDownload);
       try { fs.rmSync(tempFile, { force: true }); } catch {}
       if (downloadWindow && !downloadWindow.isDestroyed()) downloadWindow.close();
     };
     const finish = (error, buffer) => {
-      if (settled) return;
-      settled = true;
-      cleanup();
+      if (settled) return; settled = true; cleanup();
       if (error) reject(error); else resolve(buffer);
     };
     const onWillDownload = (_event, item) => {
-      const sourceUrl = item.getURL();
-      if (!isOfficialOptiFineUrl(sourceUrl)) {
-        item.cancel();
-        send('log', 'Заблокирована загрузка OptiFine с постороннего адреса.');
-        return;
-      }
+      if (!isOfficialOptiFineUrl(item.getURL())) { item.cancel(); send('log', 'Заблокирована загрузка OptiFine с постороннего адреса.'); return; }
       if (downloadStarted) { item.cancel(); return; }
-      downloadStarted = true;
-      item.setSavePath(tempFile);
-      send('log', `Получен файл с официального сайта OptiFine: ${filename}. Проверяем загрузку…`);
-      item.on('updated', (_event, state) => {
-        if (state === 'interrupted') finish(new Error('Загрузка OptiFine прервалась. Проверь интернет и повтори установку.'));
-      });
-      item.once('done', (_event, state) => {
-        if (state !== 'completed') {
-          finish(new Error(`Официальное зеркало OptiFine не завершило загрузку (состояние: ${state}).`));
-          return;
-        }
+      downloadStarted = true; item.setSavePath(tempFile);
+      item.on('updated', (_e, state) => { if (state === 'interrupted') finish(new Error('Загрузка OptiFine прервалась.')); });
+      item.once('done', (_e, state) => {
+        if (state !== 'completed') return finish(new Error(`Зеркало OptiFine не завершило загрузку (${state}).`));
         try {
           const bytes = fs.readFileSync(tempFile);
-          if (!isOptiFineJarBuffer(bytes)) {
-            finish(new Error('OptiFine вернул не JAR-файл, а HTML-страницу или повреждённый архив. Tusklo не установил этот файл.'));
-            return;
-          }
+          if (!isOptiFineJarBuffer(bytes)) return finish(new Error('OptiFine вернул не JAR-файл.'));
           finish(null, bytes);
         } catch (error) { finish(new Error('Не удалось проверить JAR OptiFine: ' + error.message)); }
       });
     };
-
     try {
       downloadWindow = new BrowserWindow({
-        width: 640, height: 440, minWidth: 520, minHeight: 360,
-        show: false, autoHideMenuBar: true,
-        title: 'Официальная загрузка OptiFine',
-        parent: win && !win.isDestroyed() ? win : undefined,
-        webPreferences: {
-          partition: 'persist:tusklo-optifine',
-          contextIsolation: true,
-          nodeIntegration: false,
-          sandbox: true,
-        },
+        width: 640, height: 440, minWidth: 520, minHeight: 360, show: false, autoHideMenuBar: true,
+        title: 'Официальная загрузка OptiFine', parent: win && !win.isDestroyed() ? win : undefined,
+        webPreferences: { partition: 'persist:tusklo-optifine', contextIsolation: true, nodeIntegration: false, sandbox: true },
       });
       downloadSession = downloadWindow.webContents.session;
       downloadSession.on('will-download', onWillDownload);
-      downloadWindow.webContents.setWindowOpenHandler(({ url }) => {
-        // Не открываем рекламные/внешние страницы; ссылку загрузки обрабатываем в текущем окне.
-        return isOfficialOptiFineUrl(url) ? { action: 'allow' } : { action: 'deny' };
-      });
-      downloadWindow.webContents.on('will-navigate', (event, url) => {
-        if (!isOfficialOptiFineUrl(url)) event.preventDefault();
-      });
-      downloadWindow.once('closed', () => {
-        if (!settled) finish(new Error('Окно официальной загрузки OptiFine было закрыто.'));
-      });
-
-      timeoutTimer = setTimeout(() => {
-        finish(new Error('Истекло время ожидания загрузки OptiFine. Официальное зеркало не отдало JAR.'));
-      }, 180000);
-
+      downloadWindow.webContents.setWindowOpenHandler(({ url }) => (isOfficialOptiFineUrl(url) ? { action: 'allow' } : { action: 'deny' }));
+      downloadWindow.webContents.on('will-navigate', (event, url) => { if (!isOfficialOptiFineUrl(url)) event.preventDefault(); });
+      downloadWindow.once('closed', () => { if (!settled) finish(new Error('Окно официальной загрузки OptiFine было закрыто.')); });
+      timeoutTimer = setTimeout(() => finish(new Error('Истекло время ожидания загрузки OptiFine.')), 180000);
       downloadWindow.loadURL(startUrl, { userAgent: UA }).then(() => {
         if (settled || !downloadWindow || downloadWindow.isDestroyed()) return;
         downloadWindow.show();
-        send('log', 'Открыто официальное зеркало OptiFine. Tusklo пытается получить JAR автоматически…');
-      }).catch(error => {
-        if (!downloadStarted) finish(new Error('Не удалось открыть официальное зеркало OptiFine: ' + error.message));
-      });
-
-      // На adloadx есть кнопка Download. Берём именно ссылку с токеном из текущей страницы
-      // и открываем её в том же Chromium-сеансе, чтобы сохранились cookies и Referer.
+      }).catch(error => { if (!downloadStarted) finish(new Error('Не удалось открыть зеркало OptiFine: ' + error.message)); });
       pollTimer = setInterval(async () => {
         if (settled || downloadStarted || !downloadWindow || downloadWindow.isDestroyed()) return;
         try {
@@ -596,23 +559,14 @@ async function fetchOptiFineJar(filename) {
           })()`, true);
           if (href && isOfficialOptiFineUrl(href)) {
             clearInterval(pollTimer);
-            send('log', 'Переходим по официальной ссылке OptiFine и перехватываем JAR…');
-            downloadWindow.loadURL(href, { httpReferrer: startUrl, userAgent: UA }).catch(error => {
-              if (!downloadStarted && !settled) send('log', 'Зеркало OptiFine пока не начало отдавать файл: ' + error.message);
-            });
+            downloadWindow.loadURL(href, { httpReferrer: startUrl, userAgent: UA }).catch(() => {});
           }
         } catch {}
       }, 900);
-
       revealTimer = setTimeout(() => {
-        if (!settled && !downloadStarted && downloadWindow && !downloadWindow.isDestroyed()) {
-          downloadWindow.show();
-          send('log', 'Если сайт OptiFine показывает дополнительную кнопку Download, нажми её в небольшом окне — Tusklo сам перехватит и проверит JAR.');
-        }
+        if (!settled && !downloadStarted && downloadWindow && !downloadWindow.isDestroyed()) downloadWindow.show();
       }, 12000);
-    } catch (error) {
-      finish(new Error('Не удалось подготовить загрузку OptiFine: ' + error.message));
-    }
+    } catch (error) { finish(new Error('Не удалось подготовить загрузку OptiFine: ' + error.message)); }
   });
 }
 async function ensureNeoForgeForOptiFine(mcVersion, shortVersion) {
@@ -628,37 +582,22 @@ async function ensureNeoForgeForOptiFine(mcVersion, shortVersion) {
   return ensureNeoForge(mcVersion, target);
 }
 async function installOptiFineMod(mcVersion) {
-  send('log', `Поиск совместимой версии OptiFine для Minecraft ${mcVersion}…`);
   const mods = dirForKind('mod', gameDir());
   let marker = readOptiFineMarker();
-  let build = marker?.mcVersion === mcVersion && marker.build && isOptiFineJarFile(path.join(mods, marker.build.filename))
-    ? marker.build : null;
-
-  // Если этот профиль уже настроен, повторный запуск может работать и без доступа к сайту OptiFine.
+  let build = marker?.mcVersion === mcVersion && marker.build && isOptiFineJarFile(path.join(mods, marker.build.filename)) ? marker.build : null;
   if (!build) build = await getOptiFineBuild(mcVersion);
   if (build.preview) {
     const answer = await dialog.showMessageBox(win, {
       type: 'warning', title: 'Предварительная версия OptiFine',
       message: `${build.filename} — предварительная сборка OptiFine.`,
-      detail: 'Такая версия может быть нестабильной, несовместимой с другими модами или зависать при запуске Minecraft. Продолжить установку?',
-      buttons: ['Продолжить', 'Отмена'], defaultId: 1, cancelId: 1,
+      detail: 'Продолжить установку?', buttons: ['Продолжить', 'Отмена'], defaultId: 1, cancelId: 1,
     });
     if (answer.response !== 0) throw new Error('Установка preview-версии OptiFine отменена.');
   }
-  let custom;
-  if (build.forgeVersion) {
-    send('log', `OptiFine ${build.label}: устанавливаем Forge ${build.forgeVersion}…`);
-    custom = await ensureForge(mcVersion, build.forgeVersion);
-  } else {
-    send('log', `OptiFine ${build.label}: устанавливаем NeoForge #${build.neoForgeVersion}…`);
-    custom = await ensureNeoForgeForOptiFine(mcVersion, build.neoForgeVersion);
-  }
-
+  const custom = build.forgeVersion ? await ensureForge(mcVersion, build.forgeVersion) : await ensureNeoForgeForOptiFine(mcVersion, build.neoForgeVersion);
   const target = path.join(mods, build.filename);
   if (!isOptiFineJarFile(target)) {
-    send('log', `Скачивание OptiFine с официального зеркала: ${build.filename}…`);
     const jar = await fetchOptiFineJar(build.filename);
-    // Не допускаем одновременную загрузку нескольких версий OptiFine в одну сборку.
     for (const name of fs.readdirSync(mods)) {
       if (/^(?:preview_)?OptiFine_.*\.jar$/i.test(name) && name !== build.filename) {
         const oldFile = path.join(mods, name);
@@ -666,36 +605,25 @@ async function installOptiFineMod(mcVersion) {
       }
     }
     const part = target + '.part';
-    fs.writeFileSync(part, jar);
-    fs.renameSync(part, target);
-  } else {
-    send('log', `OptiFine уже установлен: ${build.filename}`);
+    fs.writeFileSync(part, jar); fs.renameSync(part, target);
   }
-
   fs.writeFileSync(optiFineMarkerPath(), JSON.stringify({ mcVersion, build, installedAt: Date.now(), custom }, null, 2));
-  send('log', `OptiFine установлен в ${mods}.`);
   return custom;
 }
-/* ---------- Fabric / Quilt (с зеркалом на случай блокировки fabricmc.net) ---------- */
+
+/* ---------- Fabric / Quilt / Forge / NeoForge ---------- */
 let mirrorFirst = false;
 async function tryUrls(urls, fn) {
   const list = mirrorFirst ? [...urls].reverse() : urls;
   let last;
   for (const u of list) {
-    try {
-      const r = await fn(u);
-      if (u !== urls[0]) mirrorFirst = true; // основной адрес недоступен: дальше идём сразу в зеркало
-      return r;
-    } catch (e) { last = e; }
+    try { const r = await fn(u); if (u !== urls[0]) mirrorFirst = true; return r; } catch (e) { last = e; }
   }
   throw last;
 }
 const MIRROR = 'https://bmclapi2.bangbang93.com';
-// Forge files are mirrored by BMCLAPI. The NJU university mirror is a secondary
-// fallback carrying the same BMCLAPI Maven tree. Keep the official Maven as last resort.
 const BMCLAPI_MAVEN = `${MIRROR}/maven/`;
 const NJU_BMCLAPI_MAVEN = 'https://mirror.nju.edu.cn/bmclapi/';
-
 function parseForgePromotionPayload(data, mc) {
   const keys = [`${mc}-recommended`, `${mc}-latest`];
   for (const key of keys) {
@@ -704,18 +632,8 @@ function parseForgePromotionPayload(data, mc) {
     if (value?.build?.version) return String(value.build.version);
     if (value?.version) return String(value.version);
   }
-  const items = Array.isArray(data) ? data
-    : Array.isArray(data?.forgebuilds) ? data.forgebuilds
-    : Array.isArray(data?.data) ? data.data
-    : (data && typeof data === 'object' ? [data] : []);
-  for (const key of keys) {
-    const item = items.find(x => x?.name === key || x?.id === key);
-    if (item?.build?.version) return String(item.build.version);
-    if (item?.version) return String(item.version);
-  }
   return null;
 }
-
 async function getForgePromotionVersion(mc) {
   const sources = [
     { name: 'BMCLAPI', url: `${MIRROR}/forge/promos` },
@@ -723,90 +641,52 @@ async function getForgePromotionVersion(mc) {
     { name: 'BMCLAPI Maven', url: `${BMCLAPI_MAVEN}net/minecraftforge/forge/promotions_slim.json` },
   ];
   const errors = [];
-  for (const source of sources) {
+  for (const s of sources) {
     try {
-      const data = await get(source.url, {}, 1);
+      const data = await get(s.url, {}, 1);
       const version = parseForgePromotionPayload(data, mc);
-      if (!version) throw new Error(`В ответе нет рекомендованной/последней версии для Minecraft ${mc}`);
-      send('log', `Список версий Forge получен: ${source.name}.`);
-      return version;
-    } catch (error) {
-      errors.push(`${source.name}: ${error.message}`);
-    }
+      if (version) return version;
+    } catch (e) { errors.push(`${s.name}: ${e.message}`); }
   }
   throw new Error(`Не удалось получить список версий Forge. ${errors.join(' | ')}`);
 }
-
 function isJarFile(file) {
   let fd;
   try {
     fd = fs.openSync(file, 'r');
-    const signature = Buffer.alloc(4);
-    const read = fs.readSync(fd, signature, 0, 4, 0);
-    return read === 4 && signature[0] === 0x50 && signature[1] === 0x4b &&
-      ([0x03, 0x05, 0x07].includes(signature[2]));
-  } catch {
-    return false;
-  } finally {
-    if (fd !== undefined) try { fs.closeSync(fd); } catch {}
-  }
+    const sig = Buffer.alloc(4);
+    return fs.readSync(fd, sig, 0, 4, 0) === 4 && sig[0] === 0x50 && sig[1] === 0x4b && [0x03, 0x05, 0x07].includes(sig[2]);
+  } catch { return false; } finally { if (fd !== undefined) try { fs.closeSync(fd); } catch {} }
 }
-
 async function downloadForgeInstaller(mc, version, targetFile) {
   const artifactPath = `net/minecraftforge/forge/${mc}-${version}/forge-${mc}-${version}-installer.jar`;
   const sources = [
-    {
-      name: 'BMCLAPI',
-      url: `${MIRROR}/forge/download?mcversion=${encodeURIComponent(mc)}&version=${encodeURIComponent(version)}&category=installer&format=jar`,
-      mirrorUrl: BMCLAPI_MAVEN,
-    },
-    {
-      name: 'BMCLAPI Maven',
-      url: BMCLAPI_MAVEN + artifactPath,
-      mirrorUrl: BMCLAPI_MAVEN,
-    },
-    {
-      name: 'NJU (BMCLAPI mirror)',
-      url: NJU_BMCLAPI_MAVEN + artifactPath,
-      mirrorUrl: NJU_BMCLAPI_MAVEN,
-    },
-    {
-      name: 'Forge official',
-      url: `https://maven.minecraftforge.net/${artifactPath}`,
-      mirrorUrl: null,
-    },
+    { name: 'BMCLAPI', url: `${MIRROR}/forge/download?mcversion=${encodeURIComponent(mc)}&version=${encodeURIComponent(version)}&category=installer&format=jar`, mirrorUrl: BMCLAPI_MAVEN },
+    { name: 'BMCLAPI Maven', url: BMCLAPI_MAVEN + artifactPath, mirrorUrl: BMCLAPI_MAVEN },
+    { name: 'NJU (BMCLAPI mirror)', url: NJU_BMCLAPI_MAVEN + artifactPath, mirrorUrl: NJU_BMCLAPI_MAVEN },
+    { name: 'Forge official', url: `https://maven.minecraftforge.net/${artifactPath}`, mirrorUrl: null },
   ];
   const errors = [];
-  for (const source of sources) {
+  for (const s of sources) {
     const tempFile = `${targetFile}.${Date.now()}.download`;
     try {
-      send('log', `Загрузка установщика Forge через ${source.name}…`);
-      await dl(source.url, tempFile, 1, 60000);
-      if (!isJarFile(tempFile)) {
-        throw new Error('Сервер вернул не JAR-файл (возможно, HTML-страницу или страницу ошибки).');
-      }
+      await dl(s.url, tempFile, 1, 60000);
+      if (!isJarFile(tempFile)) throw new Error('Сервер вернул не JAR-файл.');
       fs.mkdirSync(path.dirname(targetFile), { recursive: true });
       fs.rmSync(targetFile, { force: true });
       fs.renameSync(tempFile, targetFile);
-      send('log', `Установщик Forge получен через ${source.name}.`);
-      return source;
-    } catch (error) {
-      errors.push(`${source.name}: ${error.message}`);
+      return s;
+    } catch (e) {
+      errors.push(`${s.name}: ${e.message}`);
       try { fs.rmSync(tempFile, { force: true }); } catch {}
       try { fs.rmSync(tempFile + '.part', { force: true }); } catch {}
-      send('log', `Источник ${source.name} недоступен: ${error.message}`);
     }
   }
-  throw new Error(`Не удалось скачать установщик Forge ни с одного источника. ${errors.join(' | ')}`);
+  throw new Error(`Не удалось скачать установщик Forge. ${errors.join(' | ')}`);
 }
-
 async function runForgeInstaller(javaPath, installerPath, targetDir, mirrorUrl) {
   const args = ['--installClient', targetDir];
-  if (mirrorUrl) {
-    // Forge's official installer supports --mirror <URL>; mirror URL must end in '/'.
-    args.push('--mirror', mirrorUrl);
-    send('log', `Зависимости Forge будут загружаться через зеркало: ${mirrorUrl} (BMCLAPI/NJU).`);
-  }
+  if (mirrorUrl) args.push('--mirror', mirrorUrl);
   return runInstaller(javaPath, installerPath, args, targetDir);
 }
 async function ensureLoader(mc, kind, requestedVersion = null) {
@@ -829,7 +709,6 @@ async function ensureLoader(mc, kind, requestedVersion = null) {
   if (!selected) throw new Error(`${kind} ${requestedVersion} не найден для Minecraft ${mc}`);
   const lv = selected.loader.version;
   const prof = await tryUrls(bases, b => get(`${b}${mc}/${lv}/profile/json`, {}, 2));
-  // библиотеки загрузчика качаем заранее, иначе лаунчер упрётся в maven.fabricmc.net
   const libs = (prof.libraries || []).filter(l => !l.downloads && l.name);
   await pool(libs, 6, async l => {
     const [g, a, v, c] = l.name.split(':');
@@ -844,7 +723,6 @@ async function ensureLoader(mc, kind, requestedVersion = null) {
   fs.writeFileSync(path.join(dir, prof.id + '.json'), JSON.stringify(prof));
   return prof.id;
 }
-
 function runInstaller(javaPath, installerPath, args, cwd) {
   return new Promise((resolve, reject) => {
     let executable = javaPath || 'java';
@@ -860,59 +738,21 @@ function runInstaller(javaPath, installerPath, args, cwd) {
     child.once('close', code => code === 0 ? resolve(output) : reject(new Error(`Установщик завершился с кодом ${code}. ${output.slice(-1200)}`)));
   });
 }
-// Forge/NeoForge installers expect a Minecraft Launcher profile file in the target game directory.
-// Tusklo owns its own game directory, so create a minimal profile container instead of requiring
-// the user to install or run the official Minecraft Launcher.
 function ensureForgeLauncherProfile(targetDir = root) {
   fs.mkdirSync(targetDir, { recursive: true });
-  const candidates = [
-    path.join(targetDir, 'launcher_profiles.json'),
-    path.join(targetDir, 'launcher_profiles_microsoft_store.json'),
-  ];
-  let profileFile = candidates.find(file => fs.existsSync(file));
-
-  if (!profileFile) {
-    profileFile = candidates[0];
-    const tempFile = profileFile + '.tmp';
-    fs.writeFileSync(tempFile, JSON.stringify({ profiles: {} }, null, 2), 'utf8');
-    fs.renameSync(tempFile, profileFile);
-    send('log', 'Подготовлена служебная запись профилей Minecraft для установки Forge/NeoForge.');
-    return profileFile;
-  }
-
-  let data;
-  let needsWrite = false;
-  try {
-    data = JSON.parse(fs.readFileSync(profileFile, 'utf8'));
-    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Корень JSON должен быть объектом.');
-  } catch (error) {
-    const backupFile = profileFile + `.backup-${Date.now()}`;
-    fs.copyFileSync(profileFile, backupFile);
-    data = { profiles: {} };
-    needsWrite = true;
-    send('log', `Повреждённый файл профилей сохранён как ${path.basename(backupFile)}; создан новый служебный файл.`);
-  }
-
-  if (!data.profiles || typeof data.profiles !== 'object' || Array.isArray(data.profiles)) {
-    data.profiles = {};
-    needsWrite = true;
-  }
-  if (needsWrite) {
-    const tempFile = profileFile + '.tmp';
-    fs.writeFileSync(tempFile, JSON.stringify(data, null, 2), 'utf8');
-    fs.renameSync(tempFile, profileFile);
+  const profileFile = path.join(targetDir, 'launcher_profiles.json');
+  if (!fs.existsSync(profileFile)) {
+    fs.writeFileSync(profileFile, JSON.stringify({ profiles: {} }, null, 2), 'utf8');
   }
   return profileFile;
 }
-
 function installedLoaderVersion(mc, loader, since = 0) {
   const versionsDir = path.join(root, 'versions');
   let names = [];
   try { names = fs.readdirSync(versionsDir); } catch {}
   const candidates = names.map(name => {
     const jsonFile = path.join(versionsDir, name, name + '.json');
-    try { return { name, stat: fs.statSync(jsonFile), json: JSON.parse(fs.readFileSync(jsonFile, 'utf8')) }; }
-    catch { return null; }
+    try { return { name, stat: fs.statSync(jsonFile), json: JSON.parse(fs.readFileSync(jsonFile, 'utf8')) }; } catch { return null; }
   }).filter(x => x && x.stat.mtimeMs >= since - 2500 &&
     (x.json.inheritsFrom === mc || x.name.startsWith(mc + '-')) &&
     (loader === 'forge' ? /forge/i.test(x.name) && !/neoforge/i.test(x.name) : /neoforge/i.test(x.name)));
@@ -923,7 +763,6 @@ async function ensureForge(mc, requestedVersion = null) {
   const installed = installedLoaderVersion(mc, 'forge');
   if (installed && (!requestedVersion || installed.includes(requestedVersion))) return installed;
   const version = requestedVersion || await getForgePromotionVersion(mc);
-  if (!version) throw new Error(`Forge не нашёл сборку для Minecraft ${mc}.`);
   const expected = `${mc}-forge-${version}`;
   if (fs.existsSync(path.join(root, 'versions', expected, expected + '.json'))) return expected;
   const installer = path.join(root, 'installers', `forge-${mc}-${version}-installer.jar`);
@@ -932,9 +771,7 @@ async function ensureForge(mc, requestedVersion = null) {
   const since = Date.now();
   ensureForgeLauncherProfile(root);
   await runForgeInstaller(javaPath, installer, root, source.mirrorUrl);
-  const found = installedLoaderVersion(mc, 'forge', since) || (fs.existsSync(path.join(root, 'versions', expected, expected + '.json')) ? expected : null);
-  if (!found) throw new Error('Forge-установщик завершился, но файл версии не найден. Проверь лог установщика.');
-  return found;
+  return installedLoaderVersion(mc, 'forge', since) || expected;
 }
 async function ensureNeoForge(mc, requestedVersion = null) {
   const installed = installedLoaderVersion(mc, 'neoforge');
@@ -947,19 +784,14 @@ async function ensureNeoForge(mc, requestedVersion = null) {
   const available = versions.filter(v => v.startsWith(prefix) && !/(alpha|beta|rc)/i.test(v));
   available.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   const version = requestedVersion || available[available.length - 1];
-  if (!version) throw new Error(`NeoForge не найден для Minecraft ${mc}.`);
   const expected = `${mc}-neoforge-${version}`;
   if (fs.existsSync(path.join(root, 'versions', expected, expected + '.json'))) return expected;
   const installer = path.join(root, 'installers', `neoforge-${version}-installer.jar`);
-  const url = `https://maven.neoforged.net/releases/net/neoforged/neoforge/${version}/neoforge-${version}-installer.jar`;
-  send('log', `Скачивание NeoForge ${version}…`);
-  await dl(url, installer);
+  await dl(`https://maven.neoforged.net/releases/net/neoforged/neoforge/${version}/neoforge-${version}-installer.jar`, installer);
   const javaPath = await ensureJava(mc), since = Date.now();
   ensureForgeLauncherProfile(root);
   await runInstaller(javaPath, installer, ['--installClient', root], root);
-  const found = installedLoaderVersion(mc, 'neoforge', since) || (fs.existsSync(path.join(root, 'versions', expected, expected + '.json')) ? expected : null);
-  if (!found) throw new Error('NeoForge-установщик завершился, но файл версии не найден. Проверь лог установщика.');
-  return found;
+  return installedLoaderVersion(mc, 'neoforge', since) || expected;
 }
 async function ensureSelectedLoader(mc, kind, requestedVersion = null) {
   if (!kind || kind === 'vanilla') return null;
@@ -970,24 +802,25 @@ async function ensureSelectedLoader(mc, kind, requestedVersion = null) {
   throw new Error('Неизвестный загрузчик: ' + kind);
 }
 
-/* ---------- Auth ---------- */
-async function getAuth() {
-  const active = cfg.accounts.find(a => a.id === cfg.activeAccountId);
+/* ---------- Auth & JVM ---------- */
+async function getAuth(active) {
   if (!active) throw new Error('Сначала создай или выбери аккаунт.');
+  if (active.mode === 'ely') {
+    const s = await ely.session(active);
+    Object.assign(active, s);
+    syncLegacyAccountFields(); save();
+    return { access_token: s.accessToken, client_token: active.clientToken, uuid: s.uuid, name: s.nick, user_properties: '{}' };
+  }
   if (active.mode === 'ms' && active.auth) {
     const am = new Auth('select_account');
     const x = await am.refresh(active.auth);
     const t = await x.getMinecraft();
-    active.auth = x.save();
-    active.nick = t.profile.name;
-    syncLegacyAccountFields();
-    save();
+    active.auth = x.save(); active.nick = t.profile.name;
+    syncLegacyAccountFields(); save();
     return t.mclc();
   }
   return Authenticator.getAuth(active.nick || 'Player');
 }
-
-/* ---------- Аргументы JVM ---------- */
 const JAVA_PRESETS = {
   default: '',
   optimize: '-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 -XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1',
@@ -1000,7 +833,6 @@ const javaArgs = () => {
 };
 ipcMain.handle('javaPresets', () => JAVA_PRESETS);
 
-/* ---------- Язык игры ---------- */
 const GAME_LANG = { ru: 'ru_ru', en: 'en_us', uk: 'uk_ua' };
 function setGameLang() {
   const f = path.join(gameDir(), 'options.txt');
@@ -1024,30 +856,26 @@ ipcMain.handle('set', (_, patch) => {
   const safePatch = { ...patch };
   delete safePatch.accounts; delete safePatch.account; delete safePatch.activeAccountId;
   cfg = { ...cfg, ...safePatch, profile: { ...cfg.profile, ...(safePatch.profile || {}) } };
-  save();
-  return publicConfig();
+  save(); return publicConfig();
 });
 ipcMain.handle('createOfflineAccount', (_, nickname) => {
   const nick = String(nickname || '').trim();
   if (!/^[A-Za-z0-9_]{3,16}$/.test(nick)) throw new Error('Ник должен содержать 3–16 символов: латинские буквы, цифры или _.');
   const account = { id: crypto.randomUUID(), mode: 'offline', nick };
-  cfg.accounts.push(account);
-  cfg.activeAccountId = account.id;
-  syncLegacyAccountFields(); save();
-  return publicConfig();
+  cfg.accounts.push(account); cfg.activeAccountId = account.id;
+  syncLegacyAccountFields(); save(); return publicConfig();
 });
 ipcMain.handle('switchAccount', (_, id) => {
   if (!cfg.accounts.some(a => a.id === id)) throw new Error('Аккаунт не найден.');
-  cfg.activeAccountId = id;
-  syncLegacyAccountFields(); save();
-  return publicConfig();
+  cfg.activeAccountId = id; syncLegacyAccountFields(); save(); return publicConfig();
 });
 ipcMain.handle('removeAccount', (_, id) => {
   if (cfg.accounts.length <= 1) throw new Error('Нельзя удалить последний аккаунт.');
+  const removed = cfg.accounts.find(a => a.id === id);
+  if (removed?.mode === 'ely') ely.logout(removed).catch(() => {}); // отзываем токен, не блокируя интерфейс
   cfg.accounts = cfg.accounts.filter(a => a.id !== id);
   if (cfg.activeAccountId === id) cfg.activeAccountId = cfg.accounts[0].id;
-  syncLegacyAccountFields(); save();
-  return publicConfig();
+  syncLegacyAccountFields(); save(); return publicConfig();
 });
 ipcMain.handle('versions', async () => {
   const urls = [
@@ -1067,17 +895,14 @@ ipcMain.handle('versions', async () => {
   try {
     const cached = JSON.parse(fs.readFileSync(versionManifestCache, 'utf8'));
     if (Array.isArray(cached.versions) && cached.versions.length) {
-      const result = cached.versions.map(v => ({ id: v.id, type: v.type, releaseTime: v.releaseTime }));
-      return { versions: result, fromCache: true };
+      return { versions: cached.versions.map(v => ({ id: v.id, type: v.type, releaseTime: v.releaseTime })), fromCache: true };
     }
   } catch {}
   throw new Error('Не удалось загрузить список версий Minecraft: ' + (lastError?.message || 'нет соединения'));
 });
 
-/* ---------- Скачивание версий ---------- */
 const OS = { win32: 'windows', darwin: 'osx' }[process.platform] || 'linux';
-const allowed = l => !l.rules || l.rules.reduce(
-  (a, r) => (!r.features && (!r.os || r.os.name === OS)) ? r.action === 'allow' : a, false);
+const allowed = l => !l.rules || l.rules.reduce((a, r) => (!r.features && (!r.os || r.os.name === OS)) ? r.action === 'allow' : a, false);
 async function pool(items, n, fn) {
   let i = 0;
   await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) await fn(items[i++]); }));
@@ -1107,14 +932,12 @@ async function downloadVersion(id) {
     const p = o.hash.slice(0, 2);
     jobs.push([`https://resources.download.minecraft.net/${p}/${o.hash}`, path.join(root, 'assets', 'objects', p, o.hash)]);
   }
-  jobs.push([vj.downloads.client.url, path.join(vdir, id + '.jar')]); // последним: по нему определяем «скачана»
+  jobs.push([vj.downloads.client.url, path.join(vdir, id + '.jar')]);
   let done = 0;
   await pool(jobs.slice(0, -1), 10, async ([u, f]) => { await fetchTo(u, f); send('dl', { id, done: ++done, total: jobs.length }); });
   await fetchTo(...jobs[jobs.length - 1]);
   send('dl', { id, done: jobs.length, total: jobs.length });
 }
-
-/* ---------- Java ---------- */
 const JPLAT = { 'win32-x64': 'windows-x64', 'win32-arm64': 'windows-arm64', 'win32-ia32': 'windows-x86',
   'darwin-x64': 'mac-os', 'darwin-arm64': 'mac-os-arm64', 'linux-x64': 'linux', 'linux-ia32': 'linux-i386' }[process.platform + '-' + process.arch];
 const javaBin = d => {
@@ -1130,7 +953,6 @@ async function ensureJava(vid) {
     const comp = (JSON.parse(fs.readFileSync(vf, 'utf8')).javaVersion || {}).component || 'jre-legacy';
     const dir = path.join(root, 'runtime', comp);
     if (fs.existsSync(path.join(dir, '.ok'))) return javaBin(dir);
-    send('log', 'Скачивание Java (' + comp + ')…');
     const all = await get('https://launchermeta.mojang.com/v1/products/java-runtime/2ec0cc96c44e5a76b9c8b7c39df7210883d12871/all.json');
     const e = ((all[JPLAT] || {})[comp] || [])[0];
     if (!e) return null;
@@ -1143,27 +965,18 @@ async function ensureJava(vid) {
       if (f.executable) { try { fs.chmodSync(t, 0o755); } catch {} }
       send('dl', { id: 'java', done: ++done, total: files.length });
     });
-    for (const [rel, f] of Object.entries(man.files)) {
-      if (f.type !== 'link') continue;
-      try { const t = path.join(dir, rel); fs.mkdirSync(path.dirname(t), { recursive: true }); if (!fs.existsSync(t)) fs.symlinkSync(f.target, t); } catch {}
-    }
     fs.writeFileSync(path.join(dir, '.ok'), e.version.name);
     return javaBin(dir);
-  } catch (err) {
-    send('log', 'Java не скачана (' + err.message + '), используем системную');
-    return null;
-  }
+  } catch { return null; }
 }
 ipcMain.handle('installed', () => {
   const d = path.join(root, 'versions');
   try { return fs.readdirSync(d).filter(v => fs.existsSync(path.join(d, v, v + '.jar'))); } catch { return []; }
 });
 ipcMain.handle('download', async (_, { id, loader, loaderVersion }) => {
-  await downloadVersion(id);
-  await ensureJava(id);
-  const resolvedLoaderVersion = loaderVersion || null;
+  await downloadVersion(id); await ensureJava(id);
   if (loader && loader !== 'vanilla') await ensureSelectedLoader(id, loader, loaderVersion);
-  return { loaderVersion: resolvedLoaderVersion };
+  return { loaderVersion: loaderVersion || null };
 });
 ipcMain.handle('select', (_, { installs, sel }) => {
   cfg.installs = installs; cfg.sel = sel;
@@ -1178,7 +991,7 @@ ipcMain.handle('importPack', async () => importPackFile());
 ipcMain.handle('mods', (_, kind) => {
   if (kind === 'modpack') return cfg.installs.filter(i => i.type === 'modpack' || String(i.id).startsWith('pack-')).map(i => `${i.name} (${i.loader} ${i.version})`);
   const dir = dirForKind(kind), ext = KIND_EXT[kind] || '.jar';
-  return fs.readdirSync(dir).filter(f => f.toLowerCase().endsWith(ext));
+  try { return fs.readdirSync(dir).filter(f => f.toLowerCase().endsWith(ext)); } catch { return []; }
 });
 ipcMain.handle('remove', (_, { kind, f }) => {
   if (kind === 'modpack') throw new Error('Удаляй установку модпака во вкладке «Установки».');
@@ -1190,23 +1003,79 @@ ipcMain.handle('login', async () => {
   const t = await x.getMinecraft();
   const uuid = t.profile.id || null;
   let account = cfg.accounts.find(a => uuid && a.uuid === uuid);
-  if (account) {
-    account.auth = x.save(); account.nick = t.profile.name; account.mode = 'ms';
-  } else {
-    account = { id: crypto.randomUUID(), mode: 'ms', nick: t.profile.name, uuid, auth: x.save() };
-    cfg.accounts.push(account);
-  }
-  cfg.activeAccountId = account.id;
-  syncLegacyAccountFields(); save();
-  return publicConfig();
+  if (account) { account.auth = x.save(); account.nick = t.profile.name; account.mode = 'ms'; }
+  else { account = { id: crypto.randomUUID(), mode: 'ms', nick: t.profile.name, uuid, auth: x.save() }; cfg.accounts.push(account); }
+  cfg.activeAccountId = account.id; syncLegacyAccountFields(); save(); return publicConfig();
 });
+
+ipcMain.handle('elyLogin', async (_, { username, password, totp } = {}) => {
+  const login = String(username || '').trim(), pass = String(password || '');
+  if (!login || !pass) return { error: 'Введи ник (или e-mail) и пароль от Ely.by.' };
+  const clientToken = crypto.randomUUID();
+  try {
+    const session = await ely.login({ username: login, password: pass, totp: String(totp || '').trim(), clientToken });
+    let account = cfg.accounts.find(a => a.mode === 'ely' && a.uuid === session.uuid);
+    if (!account) { account = { id: crypto.randomUUID(), mode: 'ely' }; cfg.accounts.push(account); }
+    Object.assign(account, session, { clientToken });
+    cfg.activeAccountId = account.id; syncLegacyAccountFields(); save();
+    return { config: publicConfig() };
+  } catch (e) {
+    return e.code === 'totp' ? { needTotp: true } : { error: e.message };
+  }
+});
+
 const crashFile = path.join(app.getPath('userData'), 'last-crash.json');
 let lastCrashReport = null;
 try { lastCrashReport = JSON.parse(fs.readFileSync(crashFile, 'utf8')); } catch {}
+
 function readTail(file, maxLines = 240) {
   try { return fs.readFileSync(file, 'utf8').split(/\r?\n/).slice(-maxLines).join('\n'); } catch { return ''; }
 }
-function extractCrashSuggestions(logText) {
+
+// --- Помощники для Fabric API и подъёма окна при краше ---
+const KNOWN_MOD_FALLBACKS = {
+  fabricapi: { src: 'modrinth', id: 'P7dR8mSH', title: 'Fabric API' },
+  fabric: { src: 'modrinth', id: 'P7dR8mSH', title: 'Fabric API' },
+  fabricapiv2: { src: 'modrinth', id: 'P7dR8mSH', title: 'Fabric API' },
+};
+
+function describeCrash(code, logText, launchError) {
+  if (/AggregateError|Request\.callback|TLSSocket\.socketErrorListener/i.test(String(launchError || '')))
+    return 'Сбой сетевого запроса при загрузке Minecraft. Проверь подключение, DNS или прокси и повтори запуск.';
+  if (launchError) return launchError;
+  if (/OutOfMemoryError|Could not reserve enough space|There is insufficient memory/i.test(logText)) return 'Похоже, игре не хватило оперативной памяти. Проверь выделенную память и закрой лишние программы.';
+  if (/UnsupportedClassVersionError|class file version/i.test(logText)) return 'Похоже, выбрана неподходящая версия Java для этой сборки.';
+  if (/ModResolutionException|incompatible mod set|Missing or unsupported mandatory dependencies/i.test(logText)) return 'Загрузчик обнаружил несовместимость или недостающие зависимости модов.';
+  if (/Failed to download|Could not download|SSLHandshakeException/i.test(logText)) return 'Не удалось загрузить один из файлов игры или библиотеки. Проверь подключение к интернету и попробуй исправление.';
+  return `Minecraft завершился с кодом ${code ?? 'неизвестно'}. В логе не удалось однозначно определить причину.`;
+}
+
+function createCrashReport(code, runtimeLines = [], launchError = '') {
+  const instDir = gameDir();
+  const crashDir = path.join(instDir, 'crash-reports');
+  let reportPath = '';
+  try {
+    reportPath = fs.readdirSync(crashDir).filter(f => f.endsWith('.txt'))
+      .map(f => ({ f, t: fs.statSync(path.join(crashDir, f)).mtimeMs }))
+      .sort((a, b) => b.t - a.t)[0]?.f || '';
+  } catch {}
+  const crashText = reportPath ? readTail(path.join(crashDir, reportPath), 320) : '';
+  const latestText = readTail(path.join(instDir, 'logs', 'latest.log'), 260);
+  const runtimeText = runtimeLines.slice(-160).join('\n');
+  const logText = [crashText, latestText, runtimeText].filter(Boolean).join('\n\n');
+  const suggestions = extractCrashSuggestions(logText, instDir);
+  const report = {
+    code: code ?? null, instance: cfg.profile.name, version: cfg.profile.version,
+    loader: cfg.profile.loader, createdAt: new Date().toISOString(),
+    message: describeCrash(code, logText, launchError), suggestions,
+    logTail: logText.slice(-16000), crashReport: reportPath || null,
+  };
+  lastCrashReport = report;
+  try { fs.writeFileSync(crashFile, JSON.stringify(report, null, 2)); } catch {}
+  return report;
+}
+
+function extractCrashSuggestions(logText, base = gameDir()) {
   const found = new Map();
   const ignored = new Set(['minecraft', 'fabricloader', 'quilt_loader', 'java', 'forge', 'neoforge', 'mixin', 'mixinextras']);
   const add = (raw, reason) => {
@@ -1228,31 +1097,59 @@ function extractCrashSuggestions(logText) {
   }
   for (const m of logText.matchAll(/(?:mod|dependency)\s+['"`]?([a-z0-9][a-z0-9_.-]{2,})['"`]?\s+(?:is missing|was not found|is required)/gi))
     add(m[1], 'Мод указан как отсутствующая зависимость');
+  // Fabric Loader: Mod 'example' requires ... of 'fabric-api', which is missing!
+  for (const m of logText.matchAll(/requires[\s\S]{0,300}?\bof\s+['"`]([a-z0-9][a-z0-9_.-]{1,63})['"`][\s\S]{0,180}?\bwhich is missing\b/gi))
+    add(m[1], 'Fabric Loader сообщил об отсутствующей зависимости');
+  // Дополнительные формулировки загрузчиков и диагностических логов.
+  for (const m of logText.matchAll(/(?:missing|could not find|cannot find)\s+(?:the\s+)?(?:required\s+)?(?:mod\s+)?['"`]([a-z0-9][a-z0-9_.-]{1,63})['"`]/gi))
+    add(m[1], 'Загрузчик сообщил, что зависимость отсутствует');
   return [...found.values()].filter(item => {
-    try { return !fs.readdirSync(modsDir()).some(f => f.toLowerCase().startsWith(item.id + '-') || f.toLowerCase().startsWith(item.id + '.')); }
+    try { return !fs.readdirSync(path.join(base, 'mods')).some(f => f.toLowerCase().startsWith(item.id + '-') || f.toLowerCase().startsWith(item.id + '.')); }
     catch { return true; }
   }).slice(0, 12);
 }
+
 function normalizeProjectKey(value) {
   return String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
-async function resolveCrashSuggestions(suggestions) {
+
+function focusCrashWindow(report) {
+  if (!win || win.isDestroyed()) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.setAlwaysOnTop(true);
+  win.focus();
+  setTimeout(() => { if (win && !win.isDestroyed()) win.setAlwaysOnTop(false); }, 900);
+  send('crashReport', report);
+}
+
+async function resolveCrashSuggestions(suggestions, profile = cfg.profile) {
   for (const suggestion of suggestions) {
+    const norm = normalizeProjectKey(suggestion.id);
+    const fallback = KNOWN_MOD_FALLBACKS[norm];
+    const query = fallback ? 'fabric api' : suggestion.id;
     const [mr, cfResult] = await Promise.allSettled([
-      mrSearch(suggestion.id, 0, 'mod'),
-      cfSearch(suggestion.id, 0, 'mod'),
+      mrSearch(query, 0, 'mod', profile),
+      cfSearch(query, 0, 'mod', profile),
     ]);
     const matches = [];
     if (mr.status === 'fulfilled') {
-      const exact = mr.value.filter(p => normalizeProjectKey(p.slug) === normalizeProjectKey(suggestion.id) || normalizeProjectKey(p.id) === normalizeProjectKey(suggestion.id));
+      const exact = mr.value.filter(p =>
+        normalizeProjectKey(p.slug) === norm ||
+        normalizeProjectKey(p.id) === norm ||
+        (fallback && p.id === fallback.id)
+      );
       for (const p of exact.slice(0, 2)) matches.push({ src: 'modrinth', id: p.id, title: p.title });
     }
     if (cfResult.status === 'fulfilled') {
-      const exact = cfResult.value.filter(p => normalizeProjectKey(p.slug) === normalizeProjectKey(suggestion.id));
+      const exact = cfResult.value.filter(p => normalizeProjectKey(p.slug) === norm);
       for (const p of exact.slice(0, 2)) matches.push({ src: 'curseforge', id: p.id, title: p.title });
     }
+    if (!matches.length && fallback) {
+      matches.push({ src: fallback.src, id: fallback.id, title: fallback.title });
+    }
     suggestion.matches = matches;
-    suggestion.displayName = matches[0]?.title || '';
+    suggestion.displayName = matches[0]?.title || fallback?.title || '';
     suggestion.source = matches[0]?.src || null;
     suggestion.sourceId = matches[0]?.id || null;
     suggestion.candidates = [];
@@ -1264,212 +1161,147 @@ async function resolveCrashSuggestions(suggestions) {
   }
   return suggestions;
 }
-function describeCrash(code, logText, launchError) {
-  if (/AggregateError|Request\.callback|TLSSocket\.socketErrorListener/i.test(String(launchError || '')))
-    return 'Сбой сетевого запроса при загрузке Minecraft. Проверь подключение, DNS или прокси и повтори запуск.';
-  if (launchError) return launchError;
-  if (/OutOfMemoryError|Could not reserve enough space|There is insufficient memory/i.test(logText)) return 'Похоже, игре не хватило оперативной памяти. Проверь выделенную память и закрой лишние программы.';
-  if (/UnsupportedClassVersionError|class file version/i.test(logText)) return 'Похоже, выбрана неподходящая версия Java для этой сборки.';
-  if (/ModResolutionException|incompatible mod set|Missing or unsupported mandatory dependencies/i.test(logText)) return 'Загрузчик обнаружил несовместимость или недостающие зависимости модов.';
-  if (/Failed to download|Could not download|SSLHandshakeException/i.test(logText)) return 'Не удалось загрузить один из файлов игры или библиотеки. Проверь подключение к интернету и попробуй исправление.';
-  return `Minecraft завершился с кодом ${code ?? 'неизвестно'}. В логе не удалось однозначно определить причину.`;
-}
-function createCrashReport(code, runtimeLines = [], launchError = '') {
-  const instDir = gameDir();
-  const crashDir = path.join(instDir, 'crash-reports');
-  let reportPath = '';
-  try {
-    reportPath = fs.readdirSync(crashDir).filter(f => f.endsWith('.txt'))
-      .map(f => ({ f, t: fs.statSync(path.join(crashDir, f)).mtimeMs }))
-      .sort((a, b) => b.t - a.t)[0]?.f || '';
-  } catch {}
-  const crashText = reportPath ? readTail(path.join(crashDir, reportPath), 320) : '';
-  const latestText = readTail(path.join(instDir, 'logs', 'latest.log'), 260);
-  const runtimeText = runtimeLines.slice(-160).join('\n');
-  const logText = [crashText, latestText, runtimeText].filter(Boolean).join('\n\n');
-  const suggestions = extractCrashSuggestions(logText);
-  const report = {
-    code: code ?? null, instance: cfg.profile.name, version: cfg.profile.version,
-    loader: cfg.profile.loader, createdAt: new Date().toISOString(),
-    message: describeCrash(code, logText, launchError), suggestions,
-    logTail: logText.slice(-16000), crashReport: reportPath || null,
-  };
-  lastCrashReport = report;
-  try { fs.writeFileSync(crashFile, JSON.stringify(report, null, 2)); } catch {}
-  return report;
-}
+
 async function publishCrash(report) {
-  try { await resolveCrashSuggestions(report.suggestions || []); } catch (e) { send('log', 'Поиск названий модов: ' + e.message); }
+  gameRunning = false;
   lastCrashReport = report;
   try { fs.writeFileSync(crashFile, JSON.stringify(report, null, 2)); } catch {}
-  if (win && !win.isDestroyed()) {
-    if (win.webContents.isLoading()) win.webContents.once('did-finish-load', () => send('crashReport', report));
-    else send('crashReport', report);
-  } else {
-    createWindow();
-    win.webContents.once('did-finish-load', () => send('crashReport', report));
+
+  // Показываем окно сразу: поиск по API не должен блокировать диагностику.
+  const showReport = () => {
+    if (!win || win.isDestroyed()) {
+      createWindow();
+      win.webContents.once('did-finish-load', () => focusCrashWindow(report));
+      return;
+    }
+    if (win.webContents.isLoading()) win.webContents.once('did-finish-load', () => focusCrashWindow(report));
+    else focusCrashWindow(report);
+  };
+  showReport();
+
+  // После завершения поиска отправляем в уже открытое окно обновлённый отчёт.
+  try {
+    await resolveCrashSuggestions(report.suggestions || [], { version: report.version, loader: report.loader });
+  } catch (e) {
+    send('log', 'Поиск недостающих модов: ' + (e?.message || String(e)));
+  }
+  if (lastCrashReport === report) {
+    try { fs.writeFileSync(crashFile, JSON.stringify(report, null, 2)); } catch {}
+    send('crashReport', report);
   }
 }
+
+app.on('window-all-closed', () => { if (!gameRunning && !lastCrashReport) app.quit(); });
+
 ipcMain.handle('lastCrash', async () => {
   if (lastCrashReport?.suggestions?.length) {
-    try { await resolveCrashSuggestions(lastCrashReport.suggestions); } catch {}
+    try { await resolveCrashSuggestions(lastCrashReport.suggestions, { version: lastCrashReport.version, loader: lastCrashReport.loader }); } catch {}
     try { fs.writeFileSync(crashFile, JSON.stringify(lastCrashReport, null, 2)); } catch {}
   }
   return lastCrashReport;
 });
-ipcMain.handle('clearCrash', () => {
-  lastCrashReport = null;
-  try { fs.unlinkSync(crashFile); } catch {}
-  return true;
-});
+ipcMain.handle('clearCrash', () => { lastCrashReport = null; try { fs.unlinkSync(crashFile); } catch {} return true; });
 ipcMain.handle('repair', async () => {
-  if (!lastCrashReport) throw new Error('Нет отчёта об ошибке.');
-  const installable = lastCrashReport.suggestions.filter(s => s.source && s.sourceId);
-  if (!installable.length) throw new Error('Не удалось точно сопоставить ID из лога с модом на Modrinth или CurseForge. Проверь кандидатов и лог ошибки.');
+  const report = lastCrashReport;
+  if (!report) throw new Error('Нет отчёта об ошибке.');
+  if (!report.instance || !report.version || !report.loader)
+    throw new Error('В отчёте не хватает данных об установке. Закрой окно и запусти игру ещё раз для новой диагностики.');
+
+  const profile = { version: report.version, loader: report.loader };
+  const base = instancePath(report.instance);
+  fs.mkdirSync(base, { recursive: true });
+  const installable = (report.suggestions || []).filter(s =>
+    s && s.sourceId && (s.source === 'modrinth' || s.source === 'curseforge')
+  );
+  if (!installable.length)
+    throw new Error('Не удалось точно определить недостающие моды. Проверь лог ошибки ниже.');
+
   const results = [];
+  const seen = new Set();
   for (const suggestion of installable) {
-    send('repairProgress', `Найдено: ${suggestion.displayName} (${suggestion.source}) — устанавливаем…`);
+    const key = `${suggestion.source}:${suggestion.sourceId}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const title = suggestion.displayName || suggestion.id;
+    send('repairProgress', `Устанавливаем: ${title}…`);
     try {
-      const files = suggestion.source === 'modrinth' ? await mrInstall(suggestion.sourceId, 'mod') : await cfInstall(suggestion.sourceId, 'mod');
-      results.push({ id: suggestion.id, title: suggestion.displayName, ok: true, files });
-    } catch (error) { results.push({ id: suggestion.id, title: suggestion.displayName, ok: false, error: error.message }); }
+      const files = suggestion.source === 'modrinth'
+        ? await mrInstall(suggestion.sourceId, 'mod', new Set(), base, profile)
+        : await cfInstall(suggestion.sourceId, 'mod', base, profile);
+      results.push({ id: suggestion.id, title, ok: true, files });
+    } catch (error) {
+      results.push({ id: suggestion.id, title, ok: false, error: error?.message || String(error) });
+    }
   }
-  const installed = results.filter(r => r.ok), failed = results.filter(r => !r.ok);
-  lastCrashReport.repairResults = results;
-  try { fs.writeFileSync(crashFile, JSON.stringify(lastCrashReport, null, 2)); } catch {}
+
+  const installed = results.filter(r => r.ok);
+  const failed = results.filter(r => !r.ok);
+  report.repairResults = results;
+  try { fs.writeFileSync(crashFile, JSON.stringify(report, null, 2)); } catch {}
+  send('repairProgress', `Готово: установлено ${installed.length}, ошибок ${failed.length}.`);
   return { installed, failed, allOk: failed.length === 0 };
 });
 ipcMain.handle('folder', (_, kind) => { const dir = kind === 'modpack' ? gameDir() : dirForKind(kind); fs.mkdirSync(dir, { recursive: true }); return shell.openPath(dir); });
-function nestedErrorCodes(error, out = new Set(), depth = 0) {
-  if (!error || depth > 5) return out;
-  if (error.code) out.add(String(error.code));
-  for (const child of Array.isArray(error.errors) ? error.errors : []) nestedErrorCodes(child, out, depth + 1);
-  if (error.cause) nestedErrorCodes(error.cause, out, depth + 1);
-  return out;
-}
-function isNetworkLaunchError(error) {
-  const text = `${error?.name || ''} ${error?.message || ''} ${error?.stack || ''}`;
-  const codes = nestedErrorCodes(error);
-  return error?.name === 'AggregateError' || /AggregateError|Request\.callback|TLSSocket\.socketErrorListener/i.test(text)
-    || [...codes].some(code => /^(ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|ENOTFOUND|ERR_NETWORK|ABORT_ERR)$/.test(code));
-}
-function reportMainProcessError(error, origin) {
-  const details = String(error?.stack || error?.message || error).slice(-6000);
-  try {
-    const logFile = path.join(app.getPath('userData'), 'tusklo-main-errors.log');
-    fs.appendFileSync(logFile, `\n[${new Date().toISOString()}] ${origin}\n${details}\n`);
-  } catch {}
-  if (isNetworkLaunchError(error)) {
-    gameRunning = false;
-    const codes = [...nestedErrorCodes(error)].join(', ');
-    const message = 'Не удалось скачать файлы Minecraft из-за сетевой ошибки. Проверь подключение к интернету, DNS или прокси. Попробуй запустить игру ещё раз, когда серверы будут доступны.' + (codes ? ` Коды: ${codes}.` : '');
-    send('log', message);
-    const report = createCrashReport('network', [], message);
-    report.suggestions = [];
-    report.logTail = `${message}\n\n${details}`.slice(-16000);
-    lastCrashReport = report;
-    try { fs.writeFileSync(crashFile, JSON.stringify(report, null, 2)); } catch {}
-    if (win && !win.isDestroyed()) send('crashReport', report);
-    else dialog.showErrorBox('Сетевая ошибка Tusklo Launcher', message + '\n\nПодробности: tusklo-main-errors.log');
-    return true;
-  }
-  return false;
-}
-process.on('uncaughtException', error => {
-  if (reportMainProcessError(error, 'uncaughtException')) return;
-  try { dialog.showErrorBox('Ошибка Tusklo Launcher', String(error?.stack || error)); } catch {}
-  app.quit();
-});
-process.on('unhandledRejection', reason => {
-  const error = reason instanceof Error ? reason : new Error(String(reason));
-  if (!reportMainProcessError(error, 'unhandledRejection')) {
-    try { fs.appendFileSync(path.join(app.getPath('userData'), 'tusklo-main-errors.log'), `\n[${new Date().toISOString()}] unhandledRejection\n${error.stack || error}\n`); } catch {}
-  }
-});
-let gameRunning = false;
 
+let gameRunning = false;
 async function launchGame() {
   if (!cfg.accounts.length || !cfg.activeAccountId) throw new Error('Сначала создай аккаунт.');
   if (gameRunning) throw new Error('Minecraft уже запущен.');
   const p = cfg.profile;
   lastCrashReport = null;
   try { fs.unlinkSync(crashFile); } catch {}
-  try {
-    send('log', 'Подготовка…');
-    const custom = p.loader !== 'vanilla' ? await ensureSelectedLoader(p.version, p.loader, p.loaderVersion) : null;
-    const authorization = await getAuth();
-    const javaPath = await ensureJava(p.version);
-    fs.mkdirSync(gameDir(), { recursive: true });
-    setGameLang();
-    const l = new Client();
-    const runtimeLines = [];
-    const remember = value => { runtimeLines.push(String(value)); if (runtimeLines.length > 500) runtimeLines.shift(); };
-    let opened = false, closeHandled = false;
-    l.on('error', error => {
-      remember(error?.stack || error?.message || String(error));
-      const message = isNetworkLaunchError(error)
-        ? 'Сетевая ошибка при загрузке файлов Minecraft. Проверь подключение, DNS или прокси и повтори запуск.'
-        : 'Ошибка загрузчика Minecraft: ' + (error?.message || String(error));
-      send('log', message);
-    });
-    l.on('progress', e => send('progress', e));
-    l.on('debug', m => { remember(m); send('log', String(m)); });
-    l.on('data', m => {
-      remember(m); send('log', String(m));
-      if (opened) return;
-      opened = true; gameRunning = true;
-      if (cfg.closeOnLaunch) setTimeout(() => win && !win.isDestroyed() && win.close(), 3000);
-    });
-    l.on('close', async code => {
-      if (closeHandled) return;
-      closeHandled = true; gameRunning = false;
-      if (code === 0) {
-        if (win && !win.isDestroyed()) send('closed', code);
-        else app.quit();
-        return;
-      }
-      const report = createCrashReport(code, runtimeLines);
-      publishCrash(report);
-    });
-    l.launch({
-      authorization, root, ...(javaPath ? { javaPath } : {}), customArgs: javaArgs(),
-      version: { number: p.version, type: 'release', ...(custom ? { custom } : {}) },
-      memory: { max: cfg.ram + 'G', min: '1G' },
-      timeout: 90000,
-      overrides: { gameDirectory: gameDir(), maxSockets: 2 },
-    }).catch(error => {
-      if (closeHandled) return;
-      closeHandled = true; gameRunning = false;
-      const networkFailure = isNetworkLaunchError(error);
-      const message = networkFailure
-        ? 'Сбой сетевого запроса при загрузке Minecraft. Проверь интернет, DNS или прокси и повтори запуск.'
-        : 'Ошибка запуска: ' + error.message;
-      send('log', message);
-      const report = createCrashReport(networkFailure ? 'network' : 'launch', runtimeLines, message);
-      if (networkFailure) report.suggestions = [];
-      publishCrash(report);
-    });
-    return { started: true };
-  } catch (error) {
-    gameRunning = false;
-    const message = 'Ошибка подготовки запуска: ' + error.message;
-    send('log', message);
-    const report = createCrashReport('launch', [], message);
-    publishCrash(report);
-    throw error;
-  }
+  send('log', 'Подготовка…');
+  const custom = p.loader !== 'vanilla' ? await ensureSelectedLoader(p.version, p.loader, p.loaderVersion) : null;
+  const account = cfg.accounts.find(a => a.id === cfg.activeAccountId);
+  const authorization = await getAuth(account);
+  const agentArgs = account.mode === 'ely'
+    ? [`-javaagent:${await ely.ensureInjector(path.join(root, 'authlib-injector'))}=ely.by`]
+    : [];
+  const javaPath = await ensureJava(p.version);
+  fs.mkdirSync(gameDir(), { recursive: true });
+  setGameLang();
+  const l = new Client();
+  const runtimeLines = [];
+  let opened = false, closeHandled = false;
+  l.on('error', e => send('log', 'Ошибка загрузчика Minecraft: ' + (e?.message || String(e))));
+  l.on('progress', e => send('progress', e));
+  // Токены сессии не должны попадать в лог и отчёт о краше.
+  const secrets = [authorization.access_token, authorization.client_token].filter(s => String(s || '').length > 8);
+  const logLine = m => {
+    const line = secrets.reduce((text, s) => text.split(s).join('***'), String(m));
+    runtimeLines.push(line); send('log', line);
+  };
+  l.on('debug', logLine);
+  l.on('data', m => {
+    logLine(m);
+    if (opened) return;
+    opened = true; gameRunning = true;
+    if (cfg.closeOnLaunch) setTimeout(() => win && !win.isDestroyed() && win.close(), 3000);
+  });
+  l.on('close', code => {
+    if (closeHandled) return;
+    closeHandled = true; gameRunning = false;
+    if (code === 0) { if (win && !win.isDestroyed()) send('closed', code); else app.quit(); return; }
+    publishCrash(createCrashReport(code, runtimeLines));
+  });
+  l.launch({
+    authorization, root, ...(javaPath ? { javaPath } : {}), customArgs: [...agentArgs, ...javaArgs()],
+    version: { number: p.version, type: 'release', ...(custom ? { custom } : {}) },
+    memory: { max: cfg.ram + 'G', min: '1G' }, timeout: 90000,
+    overrides: { gameDirectory: gameDir(), maxSockets: 2 },
+  });
+  return { started: true };
 }
-
-ipcMain.handle('play', async () => launchGame());
+ipcMain.handle('play', () => launchGame());
 
 function createWindow() {
   rotateBackground();
   win = new BrowserWindow({
     width: 1100, height: 700, minWidth: 900, minHeight: 600,
     backgroundColor: '#1e1e1f', frame: false, autoHideMenuBar: true,
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
   });
   win.loadFile('index.html');
 }
 app.whenReady().then(createWindow);
-app.on('window-all-closed', () => { if (!gameRunning) app.quit(); });
+app.on('window-all-closed', () => { if (!gameRunning && !lastCrashReport) app.quit(); });
